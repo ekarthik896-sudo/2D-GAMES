@@ -67,7 +67,7 @@
           ["🚚", "Merchant convoy", "A convoy discounts cloth to 8 coins per piece for this phase only. Capital bakers pay 15 coins per grain sack for up to 10 sacks, so sell carefully if you have grain saved for the Phase 30 commission.", 0, 0, 0],
           ["🌉", "Warehouse squeeze", "Bridge builders order 5 timber boards at 18 coins each for tomorrow. Buy boards from suppliers for 12 coins each; a complete delivery earns 30 coins profit when Phase 28 opens. The commission needs 9 warehouse slots, so the 5-board order competes for space in your 12-slot warehouse. Workshops also raise copper's bazaar price by one coin today.", 0, 1, 0],
           ["🌉", "Bridge market", "The bridge builders' five-board order settles at the capital for 18 coins per board if it was fully stocked. A harbor bulletin confirms tomorrow's fish landing at the docks, giving you time to plan for the next market.", 0, 0, 0],
-          ["👑", "Royal commission", "The foundry has an urgent commission and improves its offer.", 0, 0, 1],
+          ["🐟", "Final catch", "Five crates of fresh fish arrive at the docks for 8 coins per crate. The fish expires at the end of Phase 30. The trip to the capital costs 5 coins and one action; delivering the commission's 2 crates takes one more action. You have 3 actions, so the trip and delivery need 2 actions total.", 0, 0, 0],
           ["🎆", "Grand market finale", "The city's final celebration brings high demand across the exchange.", 0, 1, 1]
         ]
       }
@@ -118,7 +118,7 @@
       },
       {
         id: "fish", item: "fish", displayName: "fish", unit: "crates",
-        quantity: 2, buyPrice: 7, market: "Docks", boxId: "capital-fish-box",
+        quantity: 2, buyPrice: 8, market: "Docks", boxId: "capital-fish-box",
         headingId: "capital-fish-heading", progressId: "capital-fish-progress",
         inputId: "capital-fish-input", buttonId: "capital-fish-button",
         limitId: "capital-fish-limit"
@@ -130,6 +130,12 @@
     const capitalBridgeOrder = {
       quantity: 5, item: "boards", unit: "boards", buyPrice: 12, price: 18, buyer: "Bridge builders"
     };
+    const capitalFishLandingSupply = 5;
+    const capitalFishExpiryPhase = 30;
+    const capitalRouteFare = 5;
+    const capitalRouteActions = 3;
+    const capitalTravelActions = 1;
+    const capitalDeliveryActions = 1;
     const caravanTenderGoods = [
       {
         id: "grain", item: "grain", displayName: "Grain", unit: "sacks",
@@ -182,6 +188,10 @@
       capitalBridgeOrderStatus: "upcoming",
       capitalBridgeOrderPayout: 0,
       capitalBridgeOrderMissing: 0,
+      capitalLocation: "",
+      capitalRouteActionsRemaining: 0,
+      capitalFishBought: 0,
+      capitalFishDelivered: 0,
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -246,6 +256,11 @@
       capitalBridgeTimberInput: byId("capital-bridge-timber-input"),
       capitalBridgeTimberButton: byId("capital-bridge-timber-button"),
       capitalBridgeTimberLimit: byId("capital-bridge-timber-limit"),
+      capitalFishRoutePanel: byId("capital-fish-route-panel"),
+      capitalFishRouteLocation: byId("capital-fish-route-location"),
+      capitalFishRouteCopy: byId("capital-fish-route-copy"),
+      capitalFishTravelButton: byId("capital-fish-travel-button"),
+      capitalFishDeliverButton: byId("capital-fish-deliver-button"),
       capitalGrainSaleBox: byId("capital-grain-sale-box"),
       capitalGrainSaleInput: byId("capital-grain-sale-input"),
       capitalGrainSaleButton: byId("capital-grain-sale-button"),
@@ -314,6 +329,9 @@
     function isCapitalConvoyDay() { return state.level === 4 && state.day === 2; }
     function isCapitalBridgeOfferDay() { return state.level === 4 && state.day === 3; }
     function isCapitalBridgeSettlementDay() { return state.level === 4 && state.day === 4; }
+    function isCapitalFinalCatchDay() { return state.level === 4 && state.day === 5; }
+    function isCapitalFishExpiryDay() { return state.level === 4 && state.day === 6; }
+    function isCapitalFishRouteDay() { return isCapitalFinalCatchDay() || isCapitalFishExpiryDay(); }
     function currentCaravanTender() {
       return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
     }
@@ -483,11 +501,15 @@
     }
     function maxCapitalCommissionGoodBuy(good) {
       if (!isCapitalCommissionLevel()) return 0;
-      const supplyLimit = good.id === "grain" ? capitalBakerGrainDemand : good.quantity;
+      if (good.id === "fish" && (!isCapitalFinalCatchDay() || state.capitalLocation !== "docks")) return 0;
+      const supplyLimit = good.id === "grain"
+        ? capitalBakerGrainDemand
+        : good.id === "fish" ? capitalFishLandingSupply : good.quantity;
+      const alreadyBought = good.id === "fish" ? state.capitalFishBought : currentProductStock(good);
       return Math.max(0, Math.min(
         Math.floor(state.cash / capitalCommissionGoodBuyPrice(good)),
         currentLevel().capacity - state.stock,
-        supplyLimit - currentProductStock(good)
+        supplyLimit - alreadyBought
       ));
     }
     function capitalCommissionGoodBuyPrice(good) {
@@ -507,6 +529,9 @@
         currentLevel().capacity - state.stock,
         capitalBridgeOrder.quantity - currentProductStock(capitalBridgeOrder)
       ));
+    }
+    function capitalFishStock() {
+      return currentProductStock(capitalCommissionGoods.find((good) => good.id === "fish"));
     }
     function maxCaravanTimberSell() {
       if (!isCaravanStageExpressionDay() || state.caravanTenderId !== "stageCrew") return 0;
@@ -666,6 +691,10 @@
         ? `🐪 Tender supplies · market day ${state.day}`
         : caravanFestivalDay
         ? "🎉 Opening night · local markets"
+        : isCapitalFinalCatchDay()
+        ? "🐟 Final catch · Docks"
+        : isCapitalFishExpiryDay()
+        ? `🐟 Fish deadline · ${state.capitalLocation === "capital" ? "Capital" : "Docks"}`
         : isCapitalBridgeOfferDay()
         ? "🌉 Warehouse squeeze · Bridge builders"
         : isCapitalBridgeSettlementDay()
@@ -782,15 +811,36 @@
       el.capitalCommissionGoods.forEach((controls, index) => {
         const good = capitalCommissionGoods[index];
         const buyLimit = maxCapitalCommissionGoodBuy(good);
-        const held = currentProductStock(good);
-        controls.box.hidden = !isCapitalCommissionLevel();
+        const carried = currentProductStock(good);
+        const held = carried + (good.id === "fish" ? state.capitalFishDelivered : 0);
+        controls.box.hidden = !isCapitalCommissionLevel()
+          || (good.id === "fish" && (!isCapitalFinalCatchDay() || state.capitalLocation !== "docks"));
         controls.heading.textContent = `${good.market} market · ${capitalCommissionGoodBuyPrice(good)} coins per ${singularUnit(good.unit)}`;
-        controls.progress.textContent = `${held} held · ${Math.max(0, good.quantity - held)} needed for commission`;
-        controls.limit.textContent = `You can buy ${buyLimit}`;
+        controls.progress.textContent = good.id === "fish"
+          ? `${state.capitalFishDelivered} delivered · ${carried} carried · ${Math.max(0, good.quantity - held)} needed`
+          : `${held} held · ${Math.max(0, good.quantity - held)} needed for commission`;
+        controls.limit.textContent = good.id === "fish"
+          ? `${buyLimit} crates available at the docks`
+          : `You can buy ${buyLimit}`;
         controls.input.max = String(buyLimit);
         controls.button.textContent = `Buy ${good.displayName}`;
         controls.button.disabled = state.locked || buyLimit < 1;
       });
+      const capitalFishHeld = capitalFishStock();
+      const capitalFishActionsNeeded = (state.capitalLocation === "docks" ? capitalTravelActions : 0)
+        + (state.capitalFishDelivered < capitalCommissionGoods.find((good) => good.id === "fish").quantity ? capitalDeliveryActions : 0);
+      el.capitalFishRoutePanel.hidden = !isCapitalFishRouteDay();
+      el.capitalFishRouteLocation.textContent = state.capitalLocation === "capital" ? "Capital" : "Docks";
+      el.capitalFishRouteCopy.textContent = `Fare: ${capitalRouteFare} coins. Fish expires at the end of Phase ${capitalFishExpiryPhase}. Travel takes ${capitalTravelActions} action and delivery takes ${capitalDeliveryActions}; ${capitalFishActionsNeeded} ${capitalFishActionsNeeded === 1 ? "action is" : "actions are"} needed, with ${capitalRouteActions} available and ${state.capitalRouteActionsRemaining} remaining. You have ${capitalFishHeld} fresh crates carried and ${state.capitalFishDelivered} delivered; the commission needs ${capitalCommissionGoods.find((good) => good.id === "fish").quantity}.`;
+      el.capitalFishTravelButton.hidden = state.capitalLocation !== "docks";
+      el.capitalFishTravelButton.disabled = state.locked
+        || state.capitalRouteActionsRemaining < capitalTravelActions
+        || state.cash < capitalRouteFare
+        || capitalFishHeld < capitalCommissionGoods.find((good) => good.id === "fish").quantity;
+      el.capitalFishDeliverButton.hidden = state.capitalLocation !== "capital" || state.capitalFishDelivered > 0;
+      el.capitalFishDeliverButton.disabled = state.locked
+        || state.capitalRouteActionsRemaining < capitalDeliveryActions
+        || capitalFishHeld < capitalCommissionGoods.find((good) => good.id === "fish").quantity;
       const capitalGrainGood = capitalCommissionGoods.find((good) => good.id === "grain");
       const capitalGrainSellLimit = maxCapitalGrainSell();
       el.capitalGrainSaleBox.hidden = !isCapitalConvoyDay();
@@ -953,6 +1003,8 @@
         ? "Fair preparations"
         : caravanTenderOfferDay ? "Festival tenders"
         : caravanFestivalDay ? "Opening night"
+        : isCapitalFinalCatchDay() ? "Fresh fish · due Phase 30"
+        : isCapitalFishExpiryDay() ? "Fresh fish · final delivery"
         : isCapitalBridgeOfferDay() ? "Bridge builders · due tomorrow"
         : isCapitalBridgeSettlementDay() ? "Bridge builders · settlement"
         : isCapitalConvoyDay() ? "Merchant convoy · capital bakers"
@@ -983,7 +1035,7 @@
           : p.contract;
       el.orderUnit.textContent = fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit;
       el.orderUnitRate.textContent = singularUnit(fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit);
-      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay() ? "🌉" : isCapitalCommissionLevel() ? "📜" : "🥖";
+      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : isCapitalFinalCatchDay() || isCapitalFishExpiryDay() ? "🐟" : isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay() ? "🌉" : isCapitalCommissionLevel() ? "📜" : "🥖";
       el.placeName.textContent = isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay()
         ? capitalBridgeOrder.buyer
         : timberDay
@@ -1000,7 +1052,7 @@
             : isCapitalCommissionLevel() ? "Capital Exchange"
             : level.place;
       el.capitalCommissionSummary.textContent = isCapitalCommissionLevel()
-        ? "4 sacks of grain · 3 pieces of cloth · 2 crates of fish — payment pending announcement"
+        ? `4 sacks of grain · 3 pieces of cloth · 2 crates of fish (${state.capitalFishDelivered}/2 delivered) — payment pending announcement`
         : "";
       el.contractWrap.hidden = bakingDay || timberDay || villageFairDay || harborSupperDay || harborFleetOrderDay || harborDepartureDay || mountainSmithMarketDay || mountainTollDay || mountainFinalPrepDay || mountainFinalSaleDay || isCapitalCommissionLevel();
       el.contractLabel.textContent = mountainScaffoldsDay
@@ -1011,7 +1063,11 @@
           : "Fill the customer order";
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
-      el.place.textContent = isCapitalBridgeOfferDay()
+      el.place.textContent = isCapitalFinalCatchDay()
+        ? `The docks have ${capitalFishLandingSupply} crates of fresh fish at ${capitalCommissionGoodBuyPrice(capitalCommissionGoods.find((good) => good.id === "fish"))} coins each. Carry ${capitalCommissionGoods.find((good) => good.id === "fish").quantity} crates to the capital for the Phase 30 commission before the fish expires.`
+        : isCapitalFishExpiryDay()
+        ? `The fish expires at the end of Phase ${capitalFishExpiryPhase}. The docks-to-capital fare is ${capitalRouteFare} coins; travel and commission delivery take ${capitalTravelActions + capitalDeliveryActions} actions total.`
+        : isCapitalBridgeOfferDay()
         ? `Bridge builders need ${capitalBridgeOrder.quantity} boards tomorrow. Suppliers charge ${capitalBridgeOrder.buyPrice} coins per board; the builders pay ${capitalBridgeOrder.price}, for a total potential profit of ${capitalBridgeOrder.quantity * (capitalBridgeOrder.price - capitalBridgeOrder.buyPrice)} coins.`
         : isCapitalBridgeSettlementDay()
         ? state.capitalBridgeOrderStatus === "fulfilled"
@@ -1266,6 +1322,7 @@
         item: good.item,
         unit: good.unit
       });
+      if (good.id === "fish") state.capitalFishBought += quantity;
       addLog(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName} for the capital commission`, `−${total} coins`);
       controls.input.value = "1";
       render();
@@ -1336,6 +1393,56 @@
       el.capitalGrainSaleInput.value = "1";
       render();
       showToast(`Sold ${quantityWithUnit(quantity, good.unit)} to capital bakers for ${total} coins.`);
+    }
+
+    function travelToCapitalForFish() {
+      const requiredFish = capitalCommissionGoods.find((good) => good.id === "fish").quantity;
+      if (!isCapitalFishRouteDay() || state.capitalLocation !== "docks") return;
+      if (capitalFishStock() < requiredFish) {
+        showToast(`Buy at least ${requiredFish} crates of fish before traveling.`);
+        return;
+      }
+      if (state.capitalRouteActionsRemaining < capitalTravelActions) {
+        showToast("You do not have an action left to travel.");
+        return;
+      }
+      if (state.cash < capitalRouteFare) {
+        showToast(`You need ${capitalRouteFare} coins for the trip to the capital.`);
+        return;
+      }
+      state.cash -= capitalRouteFare;
+      state.capitalRouteActionsRemaining -= capitalTravelActions;
+      state.capitalLocation = "capital";
+      addLog("Traveled from the docks to the capital", `−${capitalRouteFare} coins · ${capitalTravelActions} action`);
+      render();
+      showToast("You reached the capital with your fresh fish.");
+    }
+
+    function deliverCapitalFish() {
+      const good = capitalCommissionGoods.find((entry) => entry.id === "fish");
+      if (!isCapitalFishRouteDay() || state.capitalLocation !== "capital" || state.capitalFishDelivered > 0) return;
+      if (state.capitalRouteActionsRemaining < capitalDeliveryActions) {
+        showToast("You do not have an action left to deliver the fish.");
+        return;
+      }
+      if (capitalFishStock() < good.quantity) {
+        showToast(`You need ${good.quantity} crates of fresh fish to complete the commission delivery.`);
+        return;
+      }
+      consumeInventory(good.quantity, good);
+      state.capitalFishDelivered = good.quantity;
+      state.capitalRouteActionsRemaining -= capitalDeliveryActions;
+      addLog(`Delivered ${quantityWithUnit(good.quantity, good.unit)} to the capital commission`, `−${capitalDeliveryActions} action`);
+      render();
+      showToast("Fresh fish delivered to the capital commission.");
+    }
+
+    function expireCapitalFish() {
+      const good = capitalCommissionGoods.find((entry) => entry.id === "fish");
+      const quantity = currentProductStock(good);
+      if (!quantity) return;
+      consumeInventory(quantity, good);
+      addLog(`Fresh fish spoiled at the end of Phase ${capitalFishExpiryPhase}`, `${quantityWithUnit(quantity, good.unit)} discarded`);
     }
 
     function sellCaravanTimber() {
@@ -1649,6 +1756,7 @@
       state.pendingPrice = prices().contract;
       state.pendingPlace = currentOrderBuyer();
       if (state.day === 6) {
+        expireCapitalFish();
         finishLevel();
         return;
       }
@@ -1697,6 +1805,9 @@
         settleCaravanTender();
       } else if (isCapitalConvoyDay()) {
         state.capitalGrainBuyerDemandRemaining = capitalBakerGrainDemand;
+      } else if (isCapitalFinalCatchDay()) {
+        state.capitalLocation = "docks";
+        state.capitalRouteActionsRemaining = capitalRouteActions;
       }
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
@@ -1738,6 +1849,10 @@
       state.capitalBridgeOrderStatus = "upcoming";
       state.capitalBridgeOrderPayout = 0;
       state.capitalBridgeOrderMissing = 0;
+      state.capitalLocation = "";
+      state.capitalRouteActionsRemaining = 0;
+      state.capitalFishBought = 0;
+      state.capitalFishDelivered = 0;
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -1819,6 +1934,8 @@
         render();
       });
     });
+    el.capitalFishTravelButton.addEventListener("click", travelToCapitalForFish);
+    el.capitalFishDeliverButton.addEventListener("click", deliverCapitalFish);
     el.capitalGrainSaleButton.addEventListener("click", sellCapitalGrain);
     el.capitalGrainSaleInput.addEventListener("input", () => {
       const limit = maxCapitalGrainSell();
