@@ -1,0 +1,441 @@
+"use strict";
+
+    const levels = [
+      {
+        name: "Village Market", title: "A fresh start in the village", item: "grain", unit: "sacks",
+        emoji: "🌾", place: "Village bakery", startCash: 40, capacity: 12, buy: 4, sell: 5, contract: 6,
+        order: 5, deliveryGoal: 30, cashGoal: 90, winTitle: "The village trusts you!",
+        intro: "Farmers have brought in their grain, and the village bakery needs a delivery tomorrow. Buy carefully, choose how much to promise, and build a thriving market.",
+        events: [
+          ["🌤️", "The farmers' carts arrive", "Local farmers offer fresh grain at the usual price. The bakery has posted an order for tomorrow.", 0, 0, 0],
+          ["🧺", "Market square fills up", "A busy village day brings eager buyers to the bazaar. Grain sells for one extra coin.", 0, 1, 0],
+          ["🌱", "A generous harvest", "The farmers have plenty of grain to sell, so today's buying price drops by one coin.", -1, 0, 0],
+          ["🥖", "The bakery is baking extra", "A village celebration brings more customers. The bakery pays one extra coin per sack.", 0, 0, 1],
+          ["🌧️", "Rain slows the carts", "Fewer farmers make it to market today, nudging the buying price up by one coin.", 1, 0, 0],
+          ["🎪", "Harvest fair", "The fair brings a hungry crowd. Bazaar and bakery buyers both pay an extra coin today.", 0, 1, 1]
+        ]
+      },
+      {
+        name: "River Port", title: "Opportunity on the river", item: "fish", unit: "crates",
+        emoji: "🐟", place: "Harbor café", startCash: 65, capacity: 12, buy: 7, sell: 9, contract: 11,
+        order: 4, deliveryGoal: 24, cashGoal: 120, winTitle: "The port is booming!",
+        intro: "Fishing boats crowd the harbor. Keep an eye on the tide, trade your catch, and supply the café before its next busy morning.",
+        events: [
+          ["⛵", "Boats unload at the quay", "Fresh fish has arrived and the harbor café needs a delivery tomorrow.", 0, 0, 0],
+          ["🌊", "A strong tide", "A plentiful catch lowers the price of fish at the docks.", -1, 0, 0],
+          ["🍽️", "Tourists fill the cafés", "Hungry visitors lift the bazaar's buying price for fish.", 0, 1, 0],
+          ["🌫️", "Fog delays the fleet", "Fewer boats reach port today, so fish costs one extra coin to buy.", 1, 0, 0],
+          ["⚓", "Harbor festival", "The café is preparing a feast and pays a premium for tomorrow's order.", 0, 0, 1],
+          ["☀️", "Sunny sailing weather", "A cheerful day by the water brings more buyers to the quay.", 0, 1, 1]
+        ]
+      },
+      {
+        name: "Hilltop Orchards", title: "A harvest above the clouds", item: "apples", unit: "baskets",
+        emoji: "🍎", place: "Cider house", startCash: 90, capacity: 12, buy: 8, sell: 10, contract: 13,
+        order: 4, deliveryGoal: 24, cashGoal: 155, winTitle: "Orchard season is a success!",
+        intro: "The hilltop orchards are ripe with apples. Read the harvest and supply the cider house to earn your place among the region's traders.",
+        events: [
+          ["🍎", "The orchard gates open", "Pickers bring fresh apples to market. The cider house wants a delivery tomorrow.", 0, 0, 0],
+          ["🌼", "Blossom bounty", "A bumper harvest means orchard apples are cheaper today.", -1, 0, 0],
+          ["🧺", "The village picnic", "Picnickers are buying extra fruit at the bazaar.", 0, 1, 0],
+          ["🌬️", "A brisk hilltop wind", "The harvest is harder to bring down the hill, lifting the buying price.", 1, 0, 0],
+          ["🍹", "Cider-making season", "The cider house needs extra apples and raises its offer.", 0, 0, 1],
+          ["🌞", "Sunny harvest day", "A festival crowd loves fresh fruit and cider alike.", 0, 1, 1]
+        ]
+      },
+      {
+        name: "Desert Caravan", title: "Trade across the dunes", item: "spice", unit: "pouches",
+        emoji: "🧂", place: "Oasis inn", startCash: 130, capacity: 12, buy: 11, sell: 14, contract: 18,
+        order: 3, deliveryGoal: 18, cashGoal: 205, winTitle: "A legendary caravan!",
+        intro: "A caravan has reached the oasis with precious spices. Plan your trades around the long crossing and the inn's appetite for tomorrow.",
+        events: [
+          ["🐪", "The caravan arrives", "Traders unpack fragrant spices. The oasis inn has posted an order for tomorrow.", 0, 0, 0],
+          ["🏜️", "A calm crossing", "The caravan brought plenty of spice, easing today's buying price.", -1, 0, 0],
+          ["🫖", "Tea tents are busy", "Travelers flock to the bazaar for spiced tea, raising the sale price.", 0, 1, 0],
+          ["🌪️", "A sandstorm on the trail", "Supplies are scarce after the storm, pushing the buying price up.", 1, 0, 0],
+          ["🍲", "The oasis feast", "The inn is preparing a feast and will pay more for your delivery.", 0, 0, 1],
+          ["🌅", "Caravanserai festival", "The last evening brings eager bazaar shoppers and a generous inn.", 0, 1, 1]
+        ]
+      },
+      {
+        name: "Capital Exchange", title: "Your name in the ledger", item: "copper", unit: "bars",
+        emoji: "🪙", place: "Royal foundry", startCash: 190, capacity: 12, buy: 15, sell: 19, contract: 24,
+        order: 3, deliveryGoal: 18, cashGoal: 300, winTitle: "Master of the markets!",
+        intro: "Welcome to the capital, where every decision moves the exchange. Trade copper wisely and fulfill the royal foundry's orders to claim your title.",
+        events: [
+          ["🏛️", "The exchange opens", "Copper arrives from the mines. The royal foundry needs a delivery tomorrow.", 0, 0, 0],
+          ["⛏️", "A rich new vein", "Miners have brought more copper to the city, lowering today's price.", -1, 0, 0],
+          ["🔔", "The city bells ring", "Busy workshops are buying more metal at the exchange.", 0, 1, 0],
+          ["🚚", "A delayed shipment", "Fewer copper bars arrive, so today's buying price rises.", 1, 0, 0],
+          ["👑", "Royal commission", "The foundry has an urgent commission and improves its offer.", 0, 0, 1],
+          ["🎆", "Grand market finale", "The city's final celebration brings high demand across the exchange.", 0, 1, 1]
+        ]
+      }
+    ];
+
+    const state = {
+      level: 0, day: 1, cash: 40, stock: 0, delivered: 0, completedLevels: [],
+      pendingDelivery: 0, pendingPrice: 0, log: [], finished: false, locked: false
+    };
+
+    const byId = (id) => document.getElementById(id);
+    const el = {
+      levelEyebrow: byId("level-eyebrow"), levelTitle: byId("level-title"), levelCopy: byId("level-copy"),
+      cash: byId("cash-value"), stock: byId("stock-value"), capacity: byId("capacity-value"),
+      stockUnit: byId("stock-unit"), deliveryUnit: byId("delivery-unit"),
+      delivered: byId("delivered-value"), deliveryGoal: byId("delivery-goal-value"), day: byId("day-value"),
+      phase: byId("phase-chip"), marketSubtitle: byId("market-subtitle"), eventIcon: byId("event-icon"),
+      eventTitle: byId("event-title"), eventCopy: byId("event-copy"), buyPrice: byId("buy-price"),
+      sellPrice: byId("sell-price"), contractPrice: byId("contract-price"),
+      supplierLabel: byId("supplier-price-label"), buyInput: byId("buy-quantity"),
+      sellInput: byId("sell-quantity"), buyButton: byId("buy-button"), sellButton: byId("sell-button"),
+      buyAfford: byId("buy-afford-note"), buyHeading: byId("buy-heading"), buyInputLabel: byId("buy-input-label"),
+      buyUnit: byId("buy-unit"), sellHeading: byId("sell-heading"), sellInputLabel: byId("sell-input-label"),
+      sellUnit: byId("sell-unit"), sellStock: byId("sell-stock-note"), endDay: byId("end-day-button"),
+      place: byId("order-copy"), placeName: byId("place-name"), orderQuantity: byId("order-quantity"),
+      orderUnit: byId("order-unit"), orderUnitRate: byId("order-unit-rate"), orderRate: byId("order-rate"),
+      contractInput: byId("contract-quantity"), contractLimit: byId("contract-limit"),
+      contractNote: byId("contract-note"), goalTitle: byId("goal-title"), goalCash: byId("goal-cash-label"), goalProgress: byId("goal-progress"),
+      goalBar: document.querySelector('[role="progressbar"]'), goalHint: byId("goal-hint"),
+      log: byId("log-list"), levelList: byId("level-list"), levelCaption: byId("level-caption"),
+      retry: byId("retry-button"), modal: byId("result-modal"), resultIcon: byId("result-icon"),
+      resultTitle: byId("result-title"), resultCopy: byId("result-copy"), resultActions: byId("result-actions"),
+      toast: byId("toast")
+    };
+
+    let toastTimer;
+
+    function currentLevel() { return levels[state.level]; }
+    function currentEvent() { return currentLevel().events[state.day - 1]; }
+    function quantityWithUnit(quantity, unit) {
+      const singular = unit.endsWith("s") ? unit.slice(0, -1) : unit;
+      return `${quantity} ${quantity === 1 ? singular : unit}`;
+    }
+
+    function prices() {
+      const event = currentEvent();
+      const level = currentLevel();
+      return {
+        buy: Math.max(1, level.buy + event[3]),
+        sell: Math.max(1, level.sell + event[4]),
+        contract: Math.max(1, level.contract + event[5])
+      };
+    }
+    function maxBuy() {
+      const p = prices();
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / p.buy),
+        currentLevel().capacity - state.stock
+      ));
+    }
+    function maxContract() {
+      return Math.max(0, Math.min(currentLevel().order, state.stock));
+    }
+    function money(amount) { return `${amount} <span class="stat-unit">coins</span>`; }
+
+    function render() {
+      const level = currentLevel();
+      const event = currentEvent();
+      const p = prices();
+      const maxCommit = maxContract();
+      const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
+
+      el.levelEyebrow.textContent = `Level ${state.level + 1} · ${level.name}`;
+      el.levelTitle.textContent = level.title;
+      el.levelCopy.textContent = level.intro;
+      el.cash.innerHTML = money(state.cash);
+      el.stock.textContent = state.stock;
+      el.capacity.textContent = level.capacity;
+      el.stockUnit.textContent = level.unit;
+      el.deliveryUnit.textContent = level.unit;
+      el.delivered.textContent = state.delivered;
+      el.deliveryGoal.textContent = level.deliveryGoal;
+      el.day.textContent = state.day;
+      el.phase.textContent = `PHASE ${state.level * 6 + state.day} OF 30`;
+      el.marketSubtitle.textContent = `${level.emoji} ${level.item[0].toUpperCase()}${level.item.slice(1)} market · Day ${state.day}`;
+      el.eventIcon.textContent = event[0];
+      el.eventTitle.textContent = event[1];
+      el.eventCopy.textContent = event[2];
+      el.buyPrice.innerHTML = `${p.buy} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
+      el.sellPrice.innerHTML = `${p.sell} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
+      el.contractPrice.innerHTML = `${p.contract} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
+      el.supplierLabel.textContent = state.level === 0 ? "Farmers sell to you" : "Suppliers sell to you";
+      el.buyHeading.textContent = `Buy ${level.item} from suppliers`;
+      el.buyButton.textContent = `Buy ${level.item}`;
+      el.buyInputLabel.textContent = `${level.unit[0].toUpperCase()}${level.unit.slice(1)} to buy`;
+      el.buyUnit.textContent = level.unit;
+      el.sellHeading.textContent = `Sell ${level.item} at the bazaar`;
+      el.sellButton.textContent = `Sell ${level.item}`;
+      el.sellInputLabel.textContent = `${level.unit[0].toUpperCase()}${level.unit.slice(1)} to sell`;
+      el.sellUnit.textContent = level.unit;
+      el.buyAfford.textContent = `You can buy ${maxBuy()}`;
+      el.sellStock.textContent = `${state.stock - contractQty} available`;
+      el.buyButton.disabled = state.locked || maxBuy() < 1;
+      el.sellButton.disabled = state.locked || state.stock - contractQty < 1;
+      el.buyInput.max = String(maxBuy());
+      el.sellInput.max = String(Math.max(0, state.stock - contractQty));
+      el.orderQuantity.textContent = level.order;
+      el.orderRate.textContent = p.contract;
+      el.orderUnit.textContent = level.unit;
+      el.orderUnitRate.textContent = level.unit.replace(/s$/, "");
+      el.placeName.textContent = level.place;
+      el.contractInput.max = String(maxCommit);
+      el.contractLimit.textContent = `up to ${maxCommit}`;
+      el.place.textContent = `${level.place} needs ${level.item} for its morning trade. Choose how many ${level.unit} from your warehouse to promise.`;
+      el.contractNote.textContent = maxCommit > 0
+        ? `${quantityWithUnit(contractQty, level.unit)} reserved for tomorrow. Unreserved ${level.item} can still be sold at the bazaar.`
+        : `Buy ${level.item} first, then choose how many ${level.unit} to reserve for tomorrow's order.`;
+      el.goalCash.textContent = `${level.cashGoal} coins`;
+      el.goalTitle.textContent = `${level.name} goal`;
+      const progress = Math.min(100, (state.delivered / level.deliveryGoal) * 100);
+      el.goalProgress.style.width = `${progress}%`;
+      el.goalBar.setAttribute("aria-valuenow", String(Math.min(state.delivered, level.deliveryGoal)));
+      el.goalBar.setAttribute("aria-valuemax", String(level.deliveryGoal));
+      el.goalHint.textContent = `Deliver ${level.deliveryGoal} ${level.unit} to the ${level.place.toLowerCase()} and finish with at least ${level.cashGoal} coins to unlock the next market.`;
+      el.endDay.disabled = state.locked;
+      el.endDay.innerHTML = state.day === 6
+        ? `Finish level &amp; deliver order <span aria-hidden="true">→</span>`
+        : `End day &amp; deliver order <span aria-hidden="true">→</span>`;
+      renderLog();
+      renderLevels();
+    }
+
+    function addLog(message, amount) {
+      state.log.unshift({ message, amount });
+      state.log = state.log.slice(0, 12);
+    }
+
+    function renderLog() {
+      if (!state.log.length) {
+        el.log.innerHTML = '<p class="log-empty">Your trades and deliveries will appear here.</p>';
+        return;
+      }
+      el.log.replaceChildren(...state.log.map((entry) => {
+        const row = document.createElement("div");
+        row.className = "log-entry";
+        const message = document.createElement("span");
+        message.textContent = entry.message;
+        const amount = document.createElement("span");
+        amount.textContent = entry.amount;
+        row.append(message, amount);
+        return row;
+      }));
+    }
+
+    function renderLevels() {
+      el.levelList.replaceChildren(...levels.map((level, index) => {
+        const badge = document.createElement("div");
+        badge.className = "level-dot";
+        if (state.completedLevels.includes(index)) badge.classList.add("complete");
+        else if (index === state.level) badge.classList.add("current");
+        badge.textContent = state.completedLevels.includes(index) ? "✓" : String(index + 1);
+        badge.setAttribute("aria-label", `Level ${index + 1}: ${level.name}${state.completedLevels.includes(index) ? ", complete" : index === state.level ? ", current" : ", locked"}`);
+        return badge;
+      }));
+      el.levelCaption.textContent = `${currentLevel().name} · ${state.completedLevels.length} of 5 complete`;
+    }
+
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.add("show");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => el.toast.classList.remove("show"), 2300);
+    }
+
+    function positiveInteger(input) {
+      const quantity = Number(input.value);
+      return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+    }
+
+    function buy() {
+      const quantity = positiveInteger(el.buyInput);
+      const limit = maxBuy();
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} ${currentLevel().unit}.`);
+        return;
+      }
+      const total = quantity * prices().buy;
+      state.cash -= total;
+      state.stock += quantity;
+      addLog(`Bought ${quantityWithUnit(quantity, currentLevel().unit)} of ${currentLevel().item}`, `−${total} coins`);
+      el.buyInput.value = "1";
+      if (Number(el.contractInput.value) === 0) el.contractInput.value = String(maxContract());
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, currentLevel().unit)} for ${total} coins.`);
+    }
+
+    function sell() {
+      const quantity = positiveInteger(el.sellInput);
+      const reserved = Number(el.contractInput.value) || 0;
+      const available = state.stock - reserved;
+      if (quantity < 1 || quantity > available) {
+        showToast(`Only ${Math.max(0, available)} ${currentLevel().unit} are available to sell.`);
+        return;
+      }
+      const total = quantity * prices().sell;
+      state.cash += total;
+      state.stock -= quantity;
+      addLog(`Sold ${quantityWithUnit(quantity, currentLevel().unit)} at the bazaar`, `+${total} coins`);
+      el.sellInput.value = "1";
+      el.contractInput.max = String(maxContract());
+      render();
+      showToast(`Sold ${quantityWithUnit(quantity, currentLevel().unit)} for ${total} coins.`);
+    }
+
+    function settleDelivery(quantity, unitPrice) {
+      if (!quantity) return;
+      const level = currentLevel();
+      const payout = quantity * unitPrice;
+      state.stock -= quantity;
+      state.cash += payout;
+      state.delivered += quantity;
+      addLog(`${level.place} received ${quantityWithUnit(quantity, level.unit)}`, `+${payout} coins`);
+    }
+
+    function createAction(label, className, handler) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `button ${className}`;
+      button.textContent = label;
+      button.addEventListener("click", handler);
+      return button;
+    }
+
+    function openResult({ won, final, title, copy }) {
+      state.locked = true;
+      render();
+      el.resultIcon.textContent = won ? (final ? "🏆" : "🎉") : "📉";
+      el.resultTitle.textContent = title;
+      el.resultCopy.textContent = copy;
+      el.resultActions.replaceChildren();
+
+      if (!won) {
+        el.resultActions.append(createAction("Retry level", "button-primary", retryLevel));
+      } else if (final) {
+        el.resultActions.append(createAction("Play again", "button-primary", () => {
+          state.completedLevels = [];
+          startLevel(0);
+          closeModal();
+        }));
+      } else {
+        el.resultActions.append(createAction("Retry level", "button-light", retryLevel));
+        el.resultActions.append(createAction("Next level →", "button-primary", advanceLevel));
+      }
+      el.modal.classList.add("open");
+    }
+
+    function closeModal() { el.modal.classList.remove("open"); }
+
+    function finishLevel() {
+      settleDelivery(state.pendingDelivery, state.pendingPrice);
+      state.pendingDelivery = 0;
+      const level = currentLevel();
+      const enoughDeliveries = state.delivered >= level.deliveryGoal;
+      const enoughCash = state.cash >= level.cashGoal;
+      const won = enoughDeliveries && enoughCash;
+      if (won) {
+        if (!state.completedLevels.includes(state.level)) state.completedLevels.push(state.level);
+        const final = state.level === levels.length - 1;
+        openResult({
+          won: true,
+          final,
+          title: final ? "Master of the markets!" : level.winTitle,
+          copy: final
+            ? `You completed all 30 phases, delivered ${state.delivered} ${level.unit}, and finished with ${state.cash} coins. You are the Market Master!`
+            : `You delivered ${state.delivered} ${level.unit} and finished with ${state.cash} coins. The next market is ready when you are.`
+        });
+      } else {
+        const reasons = [];
+        if (!enoughDeliveries) reasons.push(`${quantityWithUnit(level.deliveryGoal - state.delivered, level.unit)} more to deliver`);
+        if (!enoughCash) reasons.push(`${level.cashGoal - state.cash} more coins to earn`);
+        openResult({
+          won: false,
+          title: "The market day is done",
+          copy: `This level needs ${reasons.join(" and ")}. Retry the level to start fresh and try a different trading plan.`
+        });
+      }
+    }
+
+    function endDay() {
+      if (state.locked) return;
+      state.pendingDelivery = Math.max(0, Math.min(
+        currentLevel().order,
+        state.stock,
+        Math.floor(Number(el.contractInput.value) || 0)
+      ));
+      state.pendingPrice = prices().contract;
+      if (state.day === 6) {
+        finishLevel();
+        return;
+      }
+      state.day += 1;
+      settleDelivery(state.pendingDelivery, state.pendingPrice);
+      state.pendingDelivery = 0;
+      state.pendingPrice = 0;
+      el.contractInput.value = "0";
+      el.buyInput.value = "1";
+      el.sellInput.value = "1";
+      render();
+      showToast(`Day ${state.day - 1} is complete. Tomorrow's market is open!`);
+    }
+
+    function startLevel(index) {
+      state.level = index;
+      state.day = 1;
+      state.cash = currentLevel().startCash;
+      state.stock = 0;
+      state.delivered = 0;
+      state.pendingDelivery = 0;
+      state.pendingPrice = 0;
+      state.log = [];
+      state.finished = false;
+      state.locked = false;
+      el.buyInput.value = "1";
+      el.sellInput.value = "1";
+      el.contractInput.value = "0";
+      render();
+    }
+
+    function retryLevel() {
+      closeModal();
+      startLevel(state.level);
+      showToast(`${currentLevel().name} restarted. Good luck!`);
+    }
+
+    function advanceLevel() {
+      closeModal();
+      if (state.level >= levels.length - 1) return;
+      startLevel(state.level + 1);
+      showToast(`Welcome to ${currentLevel().name}!`);
+    }
+
+    el.buyButton.addEventListener("click", buy);
+    el.sellButton.addEventListener("click", sell);
+    el.endDay.addEventListener("click", endDay);
+    el.retry.addEventListener("click", () => {
+      if (state.locked) closeModal();
+      retryLevel();
+    });
+    el.contractInput.addEventListener("input", () => {
+      const max = maxContract();
+      const quantity = Math.floor(Number(el.contractInput.value) || 0);
+      if (quantity > max) el.contractInput.value = String(max);
+      if (quantity < 0) el.contractInput.value = "0";
+      render();
+    });
+    el.buyInput.addEventListener("input", () => {
+      const limit = maxBuy();
+      if (Number(el.buyInput.value) > limit) el.buyInput.value = String(limit);
+    });
+    el.sellInput.addEventListener("input", () => {
+      const available = state.stock - Math.min(maxContract(), Number(el.contractInput.value) || 0);
+      if (Number(el.sellInput.value) > available) el.sellInput.value = String(available);
+    });
+    el.modal.addEventListener("click", (event) => {
+      if (event.target === el.modal && state.locked) showToast("Choose an option to continue.");
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && el.modal.classList.contains("open")) showToast("Choose an option to continue.");
+    });
+
+    render();

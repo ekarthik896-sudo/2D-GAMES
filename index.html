@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e5">
+  <title>Market Master</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌂</div>
+        <div>
+          <p class="brand-name">Market Master</p>
+          <p class="brand-kicker">A little market, a big opportunity</p>
+        </div>
+      </div>
+      <div class="top-note">Trade wisely. Grow your market.</div>
+    </header>
+
+    <section class="hero" aria-labelledby="level-title">
+      <div class="hero-content">
+        <p class="eyebrow" id="level-eyebrow">Level 1 · Village Market</p>
+        <h1 id="level-title">A fresh start in the village</h1>
+        <p class="hero-copy" id="level-copy">Farmers have brought in their grain, and the village bakery needs a delivery tomorrow. Buy carefully, choose how much to promise, and build a thriving market.</p>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Market status">
+      <article class="stat"><div class="stat-icon" aria-hidden="true">🪙</div><div><p class="stat-label">Your coins</p><p class="stat-value" id="cash-value">40 <span class="stat-unit">coins</span></p></div></article>
+      <article class="stat"><div class="stat-icon" aria-hidden="true">🌾</div><div><p class="stat-label">Warehouse</p><p class="stat-value"><span id="stock-value">0</span><span class="stat-unit"> / <span id="capacity-value">12</span> <span id="stock-unit">sacks</span></span></p></div></article>
+      <article class="stat"><div class="stat-icon" aria-hidden="true">📦</div><div><p class="stat-label">Delivered</p><p class="stat-value"><span id="delivered-value">0</span><span class="stat-unit"> / <span id="delivery-goal-value">30</span> <span id="delivery-unit">sacks</span></span></p></div></article>
+      <article class="stat"><div class="stat-icon" aria-hidden="true">📅</div><div><p class="stat-label">Market day</p><p class="stat-value"><span id="day-value">1</span><span class="stat-unit"> / 6</span></p></div></article>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="market-heading">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="market-heading">Today's market</h2>
+            <p class="panel-subtitle" id="market-subtitle">A good day to get your first sacks of grain.</p>
+          </div>
+          <span class="phase-chip" id="phase-chip">PHASE 1 OF 30</span>
+        </div>
+        <div class="market-body">
+          <div class="event">
+            <div class="event-icon" id="event-icon" aria-hidden="true">🌤️</div>
+            <div><p class="event-title" id="event-title">The farmers' carts arrive</p><p class="event-copy" id="event-copy">Local farmers offer fresh grain at the usual price. The bakery has posted an order for tomorrow.</p></div>
+          </div>
+          <div class="price-row" aria-label="Current prices">
+            <div class="price"><p class="price-label" id="supplier-price-label">Farmers sell to you</p><p class="price-value" id="buy-price">4 <small>coins / sack</small></p></div>
+            <div class="price"><p class="price-label">Bazaar buys from you</p><p class="price-value" id="sell-price">5 <small>coins / sack</small></p></div>
+            <div class="price"><p class="price-label">Customer order pays</p><p class="price-value" id="contract-price">6 <small>coins / sack</small></p></div>
+          </div>
+
+          <div class="trade-box">
+            <div class="trade-heading">            <strong id="buy-heading">Buy grain from suppliers</strong><span id="buy-afford-note">You can afford 10</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only" id="buy-input-label">Sacks to buy</span><input id="buy-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="buy-unit">sacks</small></label>
+              <button class="button button-primary" id="buy-button" type="button">Buy grain</button>
+            </div>
+          </div>
+
+          <div class="trade-box">
+            <div class="trade-heading">            <strong id="sell-heading">Sell grain at the bazaar</strong><span id="sell-stock-note">0 available</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only" id="sell-input-label">Sacks to sell</span><input id="sell-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="sell-unit">sacks</small></label>
+              <button class="button button-light" id="sell-button" type="button">Sell grain</button>
+            </div>
+          </div>
+          <button class="button button-primary button-wide" id="end-day-button" type="button">End day &amp; deliver order <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <aside class="panel side-panel" aria-label="Customer order and level goal">
+        <div class="order-card">
+          <div class="order-top"><p class="order-kicker">Tomorrow's order</p><span class="order-icon" aria-hidden="true">🥖</span></div>
+          <h2 id="place-name">Village bakery</h2>
+          <p class="order-copy" id="order-copy">The bakery needs grain for its morning bake. Choose how many sacks from your warehouse to promise.</p>
+          <div class="order-number"><strong><span id="order-quantity">5</span> <span id="order-unit">sacks</span></strong><span>at <span id="order-rate">6</span> coins per <span id="order-unit-rate">sack</span></span></div>
+        </div>
+        <div class="contract-input-wrap">
+          <label class="contract-label" for="contract-quantity"><span>Fill the customer order</span><span id="contract-limit">up to 0</span></label>
+          <input id="contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
+          <p class="contract-note" id="contract-note">Buy grain first, then choose the number of sacks to reserve for tomorrow's order.</p>
+        </div>
+        <div class="goal-block">
+          <div class="goal-head"><strong id="goal-title">Village market goal</strong><span id="goal-cash-label">90 coins</span></div>
+          <div class="progress" role="progressbar" aria-label="Customer deliveries" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="progress-fill" id="goal-progress"></div></div>
+          <p class="goal-hint" id="goal-hint">Deliver 30 sacks to the bakery and finish with at least 90 coins to unlock the next market.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="bottom-row">
+      <section class="panel log-panel" aria-labelledby="log-heading">
+        <div class="section-heading"><h2 id="log-heading">Market ledger</h2><span>Recent trades</span></div>
+        <div class="log-list" id="log-list" aria-live="polite"><p class="log-empty">Your trades and deliveries will appear here.</p></div>
+      </section>
+      <section class="panel levels-panel" aria-labelledby="levels-heading">
+        <div class="section-heading"><h2 id="levels-heading">Your journey</h2><span>5 markets</span></div>
+        <div class="level-list" id="level-list" aria-label="Level progress"></div>
+        <p class="level-caption" id="level-caption">Village Market · First steps</p>
+        <button class="button button-light button-wide" id="retry-button" type="button">↻ Retry this level</button>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card">
+      <div class="modal-icon" id="result-icon" aria-hidden="true">🎉</div>
+      <h2 id="result-title">Market milestone!</h2>
+      <p class="modal-copy" id="result-copy"></p>
+      <div class="modal-actions" id="result-actions"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
