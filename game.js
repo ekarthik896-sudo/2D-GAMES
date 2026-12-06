@@ -66,7 +66,7 @@
           ["🚢", "Capital commission", "The capital orders 4 sacks of grain, 3 pieces of cloth, and 2 crates of fish for Phase 30. The commission payout is pending announcement. Start at the docks: grain is discounted there, and the capital cloth market is open. Travel between markets is free.", 0, 0, 0],
           ["🚚", "Merchant convoy", "A convoy discounts cloth to 8 coins per piece for this phase only. Capital bakers pay 15 coins per grain sack for up to 10 sacks, so sell carefully if you have grain saved for the Phase 30 commission.", 0, 0, 0],
           ["🌉", "Warehouse squeeze", "Bridge builders order 5 timber boards at 18 coins each for tomorrow. Buy boards from suppliers for 12 coins each; a complete delivery earns 30 coins profit when Phase 28 opens. The commission needs 9 warehouse slots, so the 5-board order competes for space in your 12-slot warehouse. Workshops also raise copper's bazaar price by one coin today.", 0, 1, 0],
-          ["🚚", "A delayed shipment", "Fewer copper bars arrive, so today's buying price rises.", 1, 0, 0],
+          ["🌉", "Bridge market", "The bridge builders' five-board order settles at the capital for 18 coins per board if it was fully stocked. A harbor bulletin confirms tomorrow's fish landing at the docks, giving you time to plan for the next market.", 0, 0, 0],
           ["👑", "Royal commission", "The foundry has an urgent commission and improves its offer.", 0, 0, 1],
           ["🎆", "Grand market finale", "The city's final celebration brings high demand across the exchange.", 0, 1, 1]
         ]
