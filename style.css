@@ -104,6 +104,7 @@
     .sale-insight p { margin: 0; }
     .sale-insight p:first-child { color: var(--green-dark); font-weight: 750; }
     .trade-controls { display: flex; gap: 9px; }
+    #mountain-start-controls[hidden] { display: none; }
     input[type="number"] {
       width: 100%;
       min-width: 0;

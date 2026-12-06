@@ -40,7 +40,7 @@
           ["⚒️", "Smiths' market", "Valley Smiths buy iron at 13 coins per bar. A road notice warns that travel will cost 8 coins tomorrow while crews clear a rockfall.", 0, 0, 0],
           ["🛒", "Toll day", "The 8-coin road toll applies for this market day only. The mountain bazaar buys up to 3 boards at 11 coins each, so local trading can still earn a modest profit.", 0, 0, 0],
           ["🛤️", "Road reopened", "The road is open again, restoring the normal 4-coin fare for each trip. The Summit orders 6 sacks of grain at 7 coins each, and the Valley Smiths order 4 iron bars at 13 coins each for tomorrow.", 0, 0, 0],
-          ["🏔️", "Final orders", "The Summit buys up to 6 sacks of grain at 7 coins each, and the Valley Smiths buy up to 4 iron bars at 13 coins each. Fill either or both orders before the mountain market closes.", 0, 0, 0]
+          ["⛰️", "Last crossing", "Choose the Valley or Summit to start. Both final orders remain open. Each crossing costs 4 coins and one of your 3 actions, so weigh the fare and travel action against the extra order.", 0, 0, 0]
         ]
       },
       {
@@ -85,7 +85,7 @@
     const state = {
       level: 0, day: 1, cash: 40, stock: 0, delivered: 0, completedLevels: [],
       pendingDelivery: 0, pendingPrice: 0, pendingPlace: "", buyerDemandRemaining: 6,
-      grainBuyerDemandRemaining: 0,
+      grainBuyerDemandRemaining: 0, mountainLocation: "", mountainActionsRemaining: 0,
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -115,6 +115,10 @@
       grainBuyerDemand: byId("grain-buyer-demand-note"),
       grainOrderSummary: byId("grain-order-summary"), grainOrderQuantity: byId("grain-order-quantity"),
       grainOrderUnit: byId("grain-order-unit"), grainOrderRate: byId("grain-order-rate"),
+      mountainCrossingBox: byId("mountain-crossing-box"), mountainActionsNote: byId("mountain-actions-note"),
+      mountainStartControls: byId("mountain-start-controls"), startValley: byId("start-valley-button"),
+      startSummit: byId("start-summit-button"), mountainLocationControls: byId("mountain-location-controls"),
+      mountainLocationLabel: byId("mountain-location-label"), mountainCrossButton: byId("mountain-cross-button"),
       orderIcon: byId("order-icon"),
       buyAfford: byId("buy-afford-note"), buyHeading: byId("buy-heading"), buyInputLabel: byId("buy-input-label"),
       buyUnit: byId("buy-unit"), sellHeading: byId("sell-heading"), sellInputLabel: byId("sell-input-label"),
@@ -155,7 +159,7 @@
     function isMountainFinalSaleDay() { return state.level === 2 && state.day === 6; }
     function mountainFareForNextMarket() {
       if (isMountainSmithMarketDay()) return mountainTravelCost;
-      return state.level === 2 && (state.day === 4 || state.day === 5) ? mountainNormalFare : 0;
+      return isMountainTollDay() ? mountainNormalFare : 0;
     }
     function currentGrainOrder() {
       return isMountainFinalPrepDay() || isMountainFinalSaleDay() ? mountainGrainOrder : harborGrainOrder;
@@ -274,11 +278,13 @@
       const reserved = product.item === currentProduct().item ? (Number(el.contractInput.value) || 0) : 0;
       const available = Math.max(0, currentProductStock(product) - reserved);
       if (isTimberDay()) return 0;
+      if (isMountainFinalSaleDay() && (state.mountainLocation !== "valley" || state.mountainActionsRemaining < 1)) return 0;
       return isBakingDay() || isStallRepairDay() || isFairPrepDay() || isVillageFairDay() || isHarborSupperDay() || isPierRepairsDay() || isHarborDepartureDay() || isMountainScaffoldsDay() || isMountainSmithMarketDay() || isMountainTollDay() || isMountainFinalSaleDay()
         ? Math.min(available, state.buyerDemandRemaining)
         : available;
     }
     function maxGrainSell() {
+      if (isMountainFinalSaleDay() && (state.mountainLocation !== "summit" || state.mountainActionsRemaining < 1)) return 0;
       return isHarborDepartureDay() || isMountainFinalSaleDay()
         ? Math.max(0, Math.min(
           currentGrainOrder().quantity,
@@ -392,7 +398,7 @@
         : mountainFinalPrepDay
         ? "🛤️ Final-order market · Road reopened"
         : mountainFinalSaleDay
-        ? "🏔️ Final orders · Mountain Pass"
+        ? `🏔️ Last crossing · ${state.mountainLocation ? state.mountainLocation[0].toUpperCase() + state.mountainLocation.slice(1) : "Choose a market"}`
         : harborFleetOrderDay
         ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : harborDepartureDay
@@ -410,7 +416,7 @@
       el.contractPrice.innerHTML = mountainFinalPrepDay
         ? `${mountainNormalFare} <small>coins per trip</small>`
         : mountainFinalSaleDay
-        ? "— <small>no onward trip</small>"
+        ? `${mountainNormalFare} <small>coins per crossing</small>`
         : mountainTollDay
         ? `${mountainTravelCost} <small>one-day toll</small>`
         : mountainSmithMarketDay
@@ -425,7 +431,7 @@
         ? "— <small>final sales only</small>"
         : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
       el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : harborDepartureDay ? "Fish ship pays today" : mountainScaffoldsDay ? "Builders pay today" : mountainSmithMarketDay ? "Valley Smiths pay today" : mountainTollDay ? "Mountain bazaar pays today" : mountainFinalSaleDay ? "Valley Smiths pay today" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = mountainFinalPrepDay ? "Restored travel fare" : mountainFinalSaleDay ? "No further fare" : mountainTollDay ? "Temporary road toll" : mountainSmithMarketDay ? "Tomorrow's road cost" : bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : mountainScaffoldsDay ? "Valley Smiths pay tomorrow" : "Customer order pays";
+      el.contractPriceLabel.textContent = mountainFinalPrepDay ? "Restored travel fare" : mountainFinalSaleDay ? "Fare per crossing" : mountainTollDay ? "Temporary road toll" : mountainSmithMarketDay ? "Tomorrow's road cost" : bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : mountainScaffoldsDay ? "Valley Smiths pay tomorrow" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
         ? "Sawmill sells to you"
         : isMountainDepotDay() ? "Valley depot sells to you"
@@ -470,7 +476,9 @@
       el.grainSellButton.textContent = mountainFinalSaleDay ? "Sell to Summit" : "Sell to grain ship";
       el.grainSellUnit.textContent = grainOrder.unit;
       el.grainSellInputLabel.textContent = "Sacks of grain to sell";
-      el.grainSellStock.textContent = `${maxGrainSell()} available`;
+      el.grainSellStock.textContent = mountainFinalSaleDay && state.mountainLocation !== "summit"
+        ? "Requires Summit"
+        : `${maxGrainSell()} available`;
       el.grainSellInput.max = String(maxGrainSell());
       el.grainSellButton.disabled = state.locked || maxGrainSell() < 1;
       el.grainSaleProfit.textContent = `Profit estimate: ${unitProfitDescription(
@@ -507,7 +515,9 @@
             : `Sell ${sellProduct.item}`;
       el.sellInputLabel.textContent = `${sellProduct.unit[0].toUpperCase()}${sellProduct.unit.slice(1)} to sell`;
       el.sellUnit.textContent = sellProduct.unit;
-      el.sellStock.textContent = `${maxSell()} available`;
+      el.sellStock.textContent = mountainFinalSaleDay && state.mountainLocation !== "valley"
+        ? "Requires Valley"
+        : `${maxSell()} available`;
       el.buyButton.disabled = state.locked || maxBuy() < 1;
       el.sellButton.disabled = state.locked || maxSell() < 1 || p.sell < 1;
       el.buyInput.max = String(maxBuy());
@@ -576,7 +586,7 @@
         : mountainFinalPrepDay
         ? `Tomorrow, the Summit buys up to ${mountainGrainOrder.quantity} sacks at ${mountainGrainOrder.price} coins each and the Valley Smiths buy up to ${mountainIronOrder.quantity} bars at ${mountainIronOrder.price} coins each. Buy either or both goods today.`
         : mountainFinalSaleDay
-        ? `The Summit pays ${mountainGrainOrder.price} coins per sack for up to ${state.grainBuyerDemandRemaining} sacks. The Valley Smiths pay ${mountainIronOrder.price} coins per bar for up to ${state.buyerDemandRemaining} bars. Sell either or both before the market closes.`
+        ? `The Summit pays ${mountainGrainOrder.price} coins per sack for up to ${state.grainBuyerDemandRemaining} sacks. The Valley Smiths pay ${mountainIronOrder.price} coins per bar for up to ${state.buyerDemandRemaining} bars. Start at either market; each sale and crossing uses one action. You have ${state.mountainActionsRemaining} ${state.mountainActionsRemaining === 1 ? "action" : "actions"} remaining. Crossings cost ${mountainNormalFare} coins.`
         : mountainTollDay
         ? `The one-day ${mountainTravelCost}-coin road toll is applied. The mountain bazaar buys up to ${mountainLocalDemand} boards at ${mountainLocalPrice} coins each, a modest profit for local trading.`
         : mountainScaffoldsDay
@@ -626,7 +636,21 @@
       el.goalHint.textContent = state.level === 2
         ? `Deliver ${level.deliveryGoal} ${deliveryUnit} across the Mountain Pass and finish with at least ${level.cashGoal} coins to unlock the next market.`
         : `Deliver ${level.deliveryGoal} ${deliveryUnit} to the ${level.place.toLowerCase()} and finish with at least ${level.cashGoal} coins to unlock the next market.`;
-      el.endDay.disabled = state.locked;
+      el.mountainCrossingBox.hidden = !mountainFinalSaleDay;
+      el.mountainActionsNote.textContent = state.mountainLocation
+        ? `${state.mountainActionsRemaining} actions remaining`
+        : `Choose a market · ${state.mountainActionsRemaining} actions`;
+      el.mountainStartControls.hidden = Boolean(state.mountainLocation);
+      el.mountainLocationControls.hidden = !state.mountainLocation;
+      el.mountainLocationLabel.textContent = state.mountainLocation
+        ? `Current market: ${state.mountainLocation[0].toUpperCase()}${state.mountainLocation.slice(1)}`
+        : "";
+      const nextMountainMarket = state.mountainLocation === "valley" ? "Summit" : "Valley";
+      el.mountainCrossButton.textContent = `Cross to ${nextMountainMarket} · ${mountainNormalFare} coins · 1 action`;
+      el.mountainCrossButton.disabled = state.locked || state.mountainActionsRemaining < 1 || state.cash < mountainNormalFare;
+      el.startValley.disabled = state.locked;
+      el.startSummit.disabled = state.locked;
+      el.endDay.disabled = state.locked || (mountainFinalSaleDay && !state.mountainLocation);
       el.endDay.innerHTML = mountainSmithMarketDay
         ? `Pay ${mountainTravelCost}-coin road cost &amp; continue <span aria-hidden="true">→</span>`
         : mountainTollDay || mountainFinalPrepDay
@@ -759,6 +783,7 @@
       if (isBakingDay() || isVillageFairDay() || isHarborSupperDay() || isHarborDepartureDay() || isMountainScaffoldsDay() || isMountainSmithMarketDay() || isMountainTollDay() || isMountainFinalSaleDay()) {
         state.delivered += quantity;
       }
+      if (isMountainFinalSaleDay()) state.mountainActionsRemaining -= 1;
       const buyer = isBakingDay()
         ? currentLevel().place
         : isStallRepairDay() || isFairPrepDay() ? "the carpenter"
@@ -793,7 +818,10 @@
       const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += total;
       state.grainBuyerDemandRemaining -= quantity;
-      if (isMountainFinalSaleDay()) state.delivered += quantity;
+      if (isMountainFinalSaleDay()) {
+        state.delivered += quantity;
+        state.mountainActionsRemaining -= 1;
+      }
       addLog(
         `Sold ${quantityWithUnit(quantity, order.unit)} to ${order.buyer} · profit ${unitProfitDescription(costs, order.price, order.unit)}`,
         `${formatSignedCoins(total)} coins · ${formatSignedCoins(profit)} profit`
@@ -801,6 +829,32 @@
       el.grainSellInput.value = "1";
       render();
       showToast(`Sold ${quantityWithUnit(quantity, order.unit)} to ${order.buyer} for ${total} coins.`);
+    }
+
+    function chooseMountainStartingSide(location) {
+      if (!isMountainFinalSaleDay() || state.mountainLocation || (location !== "valley" && location !== "summit")) return;
+      state.mountainLocation = location;
+      render();
+      showToast(`Starting at the ${location === "valley" ? "Valley" : "Summit"}.`);
+    }
+
+    function crossMountainMarket() {
+      if (!isMountainFinalSaleDay() || !state.mountainLocation) return;
+      if (state.mountainActionsRemaining < 1) {
+        showToast("You have no actions left to cross.");
+        return;
+      }
+      if (state.cash < mountainNormalFare) {
+        showToast(`You need ${mountainNormalFare} coins to cross.`);
+        return;
+      }
+      const origin = state.mountainLocation;
+      state.mountainLocation = origin === "valley" ? "summit" : "valley";
+      state.cash -= mountainNormalFare;
+      state.mountainActionsRemaining -= 1;
+      addLog(`Crossed from ${origin === "valley" ? "Valley" : "Summit"} to ${state.mountainLocation === "valley" ? "Valley" : "Summit"}`, `−${mountainNormalFare} coins · 1 action`);
+      render();
+      showToast(`Crossed to the ${state.mountainLocation === "valley" ? "Valley" : "Summit"}.`);
     }
 
     function settleDelivery(quantity, unitPrice, buyerName, product) {
@@ -886,6 +940,10 @@
 
     function endDay() {
       if (state.locked) return;
+      if (isMountainFinalSaleDay() && !state.mountainLocation) {
+        showToast("Choose a starting market before closing the day.");
+        return;
+      }
       const travelFare = mountainFareForNextMarket();
       if (state.cash < travelFare) {
         showToast(`You need ${travelFare} coins to travel to the next market.`);
@@ -933,6 +991,8 @@
       } else if (isMountainFinalSaleDay()) {
         state.buyerDemandRemaining = mountainIronOrder.quantity;
         state.grainBuyerDemandRemaining = mountainGrainOrder.quantity;
+        state.mountainLocation = "";
+        state.mountainActionsRemaining = 3;
       } else if (isHarborDepartureDay()) {
         state.buyerDemandRemaining = harborFishOrder.quantity;
         state.grainBuyerDemandRemaining = harborGrainOrder.quantity;
@@ -961,6 +1021,8 @@
       state.pendingPlace = "";
       state.buyerDemandRemaining = currentLevel().order;
       state.grainBuyerDemandRemaining = 0;
+      state.mountainLocation = "";
+      state.mountainActionsRemaining = 0;
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -989,6 +1051,9 @@
     el.grainBuyButton.addEventListener("click", buyGrain);
     el.sellButton.addEventListener("click", sell);
     el.grainSellButton.addEventListener("click", sellGrain);
+    el.startValley.addEventListener("click", () => chooseMountainStartingSide("valley"));
+    el.startSummit.addEventListener("click", () => chooseMountainStartingSide("summit"));
+    el.mountainCrossButton.addEventListener("click", crossMountainMarket);
     el.endDay.addEventListener("click", endDay);
     el.retry.addEventListener("click", () => {
       if (state.locked) closeModal();
