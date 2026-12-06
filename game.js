@@ -65,7 +65,7 @@
         events: [
           ["🚢", "Capital commission", "The capital orders 4 sacks of grain, 3 pieces of cloth, and 2 crates of fish for Phase 30. The commission payout is pending announcement. Start at the docks: grain is discounted there, and the capital cloth market is open. Travel between markets is free.", 0, 0, 0],
           ["🚚", "Merchant convoy", "A convoy discounts cloth to 8 coins per piece for this phase only. Capital bakers pay 15 coins per grain sack for up to 10 sacks, so sell carefully if you have grain saved for the Phase 30 commission.", 0, 0, 0],
-          ["🔔", "The city bells ring", "Busy workshops are buying more metal at the exchange.", 0, 1, 0],
+          ["🌉", "Warehouse squeeze", "Bridge builders order 5 timber boards at 18 coins each for tomorrow. Buy boards from suppliers for 12 coins each; a complete delivery earns 30 coins profit when Phase 28 opens. The commission needs 9 warehouse slots, so the 5-board order competes for space in your 12-slot warehouse. Workshops also raise copper's bazaar price by one coin today.", 0, 1, 0],
           ["🚚", "A delayed shipment", "Fewer copper bars arrive, so today's buying price rises.", 1, 0, 0],
           ["👑", "Royal commission", "The foundry has an urgent commission and improves its offer.", 0, 0, 1],
           ["🎆", "Grand market finale", "The city's final celebration brings high demand across the exchange.", 0, 1, 1]
@@ -127,6 +127,9 @@
     const capitalConvoyClothPrice = 8;
     const capitalBakerGrainPrice = 15;
     const capitalBakerGrainDemand = 10;
+    const capitalBridgeOrder = {
+      quantity: 5, item: "boards", unit: "boards", buyPrice: 12, price: 18, buyer: "Bridge builders"
+    };
     const caravanTenderGoods = [
       {
         id: "grain", item: "grain", displayName: "Grain", unit: "sacks",
@@ -176,6 +179,9 @@
       caravanTenderId: "", caravanTenderStatus: "offered", caravanTenderPayout: 0, caravanTenderMissing: [],
       capitalCommissionStatus: "posted",
       capitalGrainBuyerDemandRemaining: 0,
+      capitalBridgeOrderStatus: "upcoming",
+      capitalBridgeOrderPayout: 0,
+      capitalBridgeOrderMissing: 0,
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -231,6 +237,15 @@
       capitalCommissionStatus: byId("capital-commission-status"),
       capitalCommissionSummary: byId("capital-commission-summary"),
       standardOrderSummary: byId("standard-order-summary"),
+      capitalBridgeOrderPanel: byId("capital-bridge-order-panel"),
+      capitalBridgeOrderStatus: byId("capital-bridge-order-status"),
+      capitalBridgeOrderCopy: byId("capital-bridge-order-copy"),
+      capitalBridgeOrderSummary: byId("capital-bridge-order-summary"),
+      capitalBridgeTimberBox: byId("capital-bridge-timber-box"),
+      capitalBridgeTimberProgress: byId("capital-bridge-timber-progress"),
+      capitalBridgeTimberInput: byId("capital-bridge-timber-input"),
+      capitalBridgeTimberButton: byId("capital-bridge-timber-button"),
+      capitalBridgeTimberLimit: byId("capital-bridge-timber-limit"),
       capitalGrainSaleBox: byId("capital-grain-sale-box"),
       capitalGrainSaleInput: byId("capital-grain-sale-input"),
       capitalGrainSaleButton: byId("capital-grain-sale-button"),
@@ -297,6 +312,8 @@
     function isCaravanFestivalDay() { return state.level === 3 && state.day === 6; }
     function isCapitalCommissionLevel() { return state.level === 4; }
     function isCapitalConvoyDay() { return state.level === 4 && state.day === 2; }
+    function isCapitalBridgeOfferDay() { return state.level === 4 && state.day === 3; }
+    function isCapitalBridgeSettlementDay() { return state.level === 4 && state.day === 4; }
     function currentCaravanTender() {
       return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
     }
@@ -483,6 +500,14 @@
         currentProductStock(capitalCommissionGoods.find((good) => good.id === "grain"))
       ));
     }
+    function maxCapitalBridgeTimberBuy() {
+      if (!isCapitalBridgeOfferDay()) return 0;
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / capitalBridgeOrder.buyPrice),
+        currentLevel().capacity - state.stock,
+        capitalBridgeOrder.quantity - currentProductStock(capitalBridgeOrder)
+      ));
+    }
     function maxCaravanTimberSell() {
       if (!isCaravanStageExpressionDay() || state.caravanTenderId !== "stageCrew") return 0;
       return Math.max(0, Math.min(
@@ -641,6 +666,10 @@
         ? `🐪 Tender supplies · market day ${state.day}`
         : caravanFestivalDay
         ? "🎉 Opening night · local markets"
+        : isCapitalBridgeOfferDay()
+        ? "🌉 Warehouse squeeze · Bridge builders"
+        : isCapitalBridgeSettlementDay()
+        ? "🌉 Bridge order settlement · Capital Exchange"
         : isCapitalConvoyDay()
         ? "🚚 Merchant convoy · Capital Exchange"
         : isCapitalCommissionLevel() && state.day === 1
@@ -744,7 +773,8 @@
         controls.button.disabled = state.locked || buyLimit < 1;
       });
       el.capitalCommissionPanel.hidden = !isCapitalCommissionLevel();
-      el.capitalCommissionSummary.hidden = !isCapitalCommissionLevel();
+      const capitalBridgeOrderActive = isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay();
+      el.capitalCommissionSummary.hidden = !isCapitalCommissionLevel() || capitalBridgeOrderActive;
       el.standardOrderSummary.hidden = isCapitalCommissionLevel();
       el.capitalCommissionStatus.textContent = state.capitalCommissionStatus === "posted"
         ? "Payment pending announcement"
@@ -774,6 +804,30 @@
           capitalGrainGood.unit
         )}`
         : "Profit estimate: —";
+      const capitalBridgeTimberHeld = currentProductStock(capitalBridgeOrder);
+      const capitalBridgeTimberBuyLimit = maxCapitalBridgeTimberBuy();
+      el.capitalBridgeOrderPanel.hidden = !capitalBridgeOrderActive;
+      el.capitalBridgeTimberBox.hidden = !isCapitalBridgeOfferDay();
+      el.capitalBridgeTimberProgress.textContent = `${capitalBridgeTimberHeld} / ${capitalBridgeOrder.quantity} boards held`;
+      el.capitalBridgeTimberLimit.textContent = `You can buy ${capitalBridgeTimberBuyLimit} boards`;
+      el.capitalBridgeTimberInput.max = String(capitalBridgeTimberBuyLimit);
+      el.capitalBridgeTimberButton.disabled = state.locked || capitalBridgeTimberBuyLimit < 1;
+      el.capitalBridgeOrderStatus.textContent = isCapitalBridgeOfferDay()
+        ? "Posted · due Phase 28"
+        : state.capitalBridgeOrderStatus === "fulfilled"
+        ? `Fulfilled · ${state.capitalBridgeOrderPayout} coins`
+        : `Missed · ${quantityWithUnit(state.capitalBridgeOrderMissing, capitalBridgeOrder.unit)} short`;
+      el.capitalBridgeOrderCopy.textContent = isCapitalBridgeOfferDay()
+        ? `Buy ${capitalBridgeOrder.quantity} boards at ${capitalBridgeOrder.buyPrice} coins each. If all are held when Phase 28 opens, the builders pay ${capitalBridgeOrder.price} coins each (${capitalBridgeOrder.quantity * capitalBridgeOrder.price} total, ${capitalBridgeOrder.quantity * (capitalBridgeOrder.price - capitalBridgeOrder.buyPrice)} profit). The commission needs 9 slots; both orders need 14, but your warehouse holds 12.`
+        : state.capitalBridgeOrderStatus === "fulfilled"
+        ? `All ${capitalBridgeOrder.quantity} boards were held when Phase 28 opened. The builders paid ${state.capitalBridgeOrderPayout} coins.`
+        : `The builders' order was missed by ${quantityWithUnit(state.capitalBridgeOrderMissing, capitalBridgeOrder.unit)}. No payout was made; any timber held remains in your warehouse.`;
+      el.capitalBridgeOrderSummary.hidden = !capitalBridgeOrderActive;
+      el.capitalBridgeOrderSummary.textContent = isCapitalBridgeOfferDay()
+        ? `${capitalBridgeOrder.quantity} boards · ${capitalBridgeOrder.buyPrice} cost / ${capitalBridgeOrder.price} payout each`
+        : state.capitalBridgeOrderStatus === "fulfilled"
+        ? `Fulfilled · ${state.capitalBridgeOrderPayout} coins`
+        : `Missed · ${quantityWithUnit(state.capitalBridgeOrderMissing, capitalBridgeOrder.unit)} short`;
       const timberGood = caravanTenderGood("timber");
       const timberSaleLimit = maxCaravanTimberSell();
       el.caravanTimberSaleBox.hidden = !caravanStageExpressionDay || !selectedCaravanTender || selectedCaravanTender.id !== "stageCrew";
@@ -899,6 +953,8 @@
         ? "Fair preparations"
         : caravanTenderOfferDay ? "Festival tenders"
         : caravanFestivalDay ? "Opening night"
+        : isCapitalBridgeOfferDay() ? "Bridge builders · due tomorrow"
+        : isCapitalBridgeSettlementDay() ? "Bridge builders · settlement"
         : isCapitalConvoyDay() ? "Merchant convoy · capital bakers"
         : isCapitalCommissionLevel() ? "Capital commission · due Phase 30"
         : mountainFinalPrepDay ? "Tomorrow's final orders"
@@ -927,8 +983,10 @@
           : p.contract;
       el.orderUnit.textContent = fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit;
       el.orderUnitRate.textContent = singularUnit(fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit);
-      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : isCapitalCommissionLevel() ? "📜" : "🥖";
-      el.placeName.textContent = timberDay
+      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay() ? "🌉" : isCapitalCommissionLevel() ? "📜" : "🥖";
+      el.placeName.textContent = isCapitalBridgeOfferDay() || isCapitalBridgeSettlementDay()
+        ? capitalBridgeOrder.buyer
+        : timberDay
         ? "Upcoming market fair"
         : stallRepairDay ? "Stall repairs"
           : mountainFinalPrepDay || mountainFinalSaleDay ? mountainIronOrder.buyer
@@ -953,7 +1011,13 @@
           : "Fill the customer order";
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
-      el.place.textContent = mountainSmithMarketDay
+      el.place.textContent = isCapitalBridgeOfferDay()
+        ? `Bridge builders need ${capitalBridgeOrder.quantity} boards tomorrow. Suppliers charge ${capitalBridgeOrder.buyPrice} coins per board; the builders pay ${capitalBridgeOrder.price}, for a total potential profit of ${capitalBridgeOrder.quantity * (capitalBridgeOrder.price - capitalBridgeOrder.buyPrice)} coins.`
+        : isCapitalBridgeSettlementDay()
+        ? state.capitalBridgeOrderStatus === "fulfilled"
+          ? `The bridge builders accepted all ${capitalBridgeOrder.quantity} boards and paid ${state.capitalBridgeOrderPayout} coins.`
+          : `The bridge order was incomplete by ${quantityWithUnit(state.capitalBridgeOrderMissing, capitalBridgeOrder.unit)}. It paid nothing; unaccepted timber remains in your warehouse.`
+        : mountainSmithMarketDay
         ? `Valley Smiths buy up to ${level.order} iron bars at ${p.sell} coins each. Pay the ${mountainTravelCost}-coin road cost tomorrow while crews clear the rockfall.`
         : mountainFinalPrepDay
         ? `Tomorrow, the Summit buys up to ${mountainGrainOrder.quantity} sacks at ${mountainGrainOrder.price} coins each and the Valley Smiths buy up to ${mountainIronOrder.quantity} bars at ${mountainIronOrder.price} coins each. Buy either or both goods today.`
@@ -1206,6 +1270,50 @@
       controls.input.value = "1";
       render();
       showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName} for ${total} coins.`);
+    }
+
+    function buyCapitalBridgeTimber() {
+      const quantity = positiveInteger(el.capitalBridgeTimberInput);
+      const limit = maxCapitalBridgeTimberBuy();
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} timber boards.`);
+        return;
+      }
+      const total = quantity * capitalBridgeOrder.buyPrice;
+      state.cash -= total;
+      state.stock += quantity;
+      state.inventoryLots.push({
+        quantity,
+        unitCost: capitalBridgeOrder.buyPrice,
+        item: capitalBridgeOrder.item,
+        unit: capitalBridgeOrder.unit
+      });
+      addLog(`Bought ${quantityWithUnit(quantity, capitalBridgeOrder.unit)} for the bridge builders' order`, `−${total} coins`);
+      el.capitalBridgeTimberInput.value = "1";
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, capitalBridgeOrder.unit)} for ${total} coins.`);
+    }
+
+    function settleCapitalBridgeOrder() {
+      const held = currentProductStock(capitalBridgeOrder);
+      const missing = capitalBridgeOrder.quantity - held;
+      if (missing > 0) {
+        state.capitalBridgeOrderStatus = "missed";
+        state.capitalBridgeOrderMissing = missing;
+        addLog(`Missed the bridge builders' order`, `Missing ${quantityWithUnit(missing, capitalBridgeOrder.unit)}`);
+        return;
+      }
+      const costs = consumeInventory(capitalBridgeOrder.quantity, capitalBridgeOrder);
+      const payout = capitalBridgeOrder.quantity * capitalBridgeOrder.price;
+      const profit = payout - costs.reduce((sum, cost) => sum + cost, 0);
+      state.cash += payout;
+      state.capitalBridgeOrderStatus = "fulfilled";
+      state.capitalBridgeOrderPayout = payout;
+      state.capitalBridgeOrderMissing = 0;
+      addLog(
+        `Fulfilled the bridge builders' order · profit ${formatSignedCoins(profit)} coins`,
+        `${formatSignedCoins(payout)} coins`
+      );
     }
 
     function sellCapitalGrain() {
@@ -1553,6 +1661,7 @@
       }
       state.day += 1;
       settleDelivery(state.pendingDelivery, state.pendingPrice, state.pendingPlace, deliveryProduct);
+      if (isCapitalBridgeSettlementDay()) settleCapitalBridgeOrder();
       if (isBakingDay()) {
         state.buyerDemandRemaining = Math.max(0, currentLevel().order - state.pendingDelivery);
       } else if (isStallRepairDay()) {
@@ -1626,6 +1735,9 @@
       state.caravanTenderMissing = [];
       state.capitalCommissionStatus = "posted";
       state.capitalGrainBuyerDemandRemaining = 0;
+      state.capitalBridgeOrderStatus = "upcoming";
+      state.capitalBridgeOrderPayout = 0;
+      state.capitalBridgeOrderMissing = 0;
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -1647,6 +1759,7 @@
         controls.input.value = "1";
       });
       el.capitalGrainSaleInput.value = "1";
+      el.capitalBridgeTimberInput.value = "1";
       render();
     }
 
@@ -1711,6 +1824,14 @@
       const limit = maxCapitalGrainSell();
       if (Number(el.capitalGrainSaleInput.value) > limit) {
         el.capitalGrainSaleInput.value = String(limit);
+      }
+      render();
+    });
+    el.capitalBridgeTimberButton.addEventListener("click", buyCapitalBridgeTimber);
+    el.capitalBridgeTimberInput.addEventListener("input", () => {
+      const limit = maxCapitalBridgeTimberBuy();
+      if (Number(el.capitalBridgeTimberInput.value) > limit) {
+        el.capitalBridgeTimberInput.value = String(limit);
       }
       render();
     });
