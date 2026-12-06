@@ -16,12 +16,12 @@
         ]
       },
       {
-        name: "River Port", title: "Opportunity on the river", item: "fish", unit: "crates",
-        emoji: "🐟", place: "Harbor café", startCash: 65, capacity: 12, buy: 7, sell: 9, contract: 11,
+        name: "Harbor Town", title: "Opportunity in Harbor Town", item: "fish", unit: "crates",
+        emoji: "🐟", place: "Harbor Inn", startCash: 65, capacity: 12, buy: 7, sell: 9, contract: 11,
         order: 4, deliveryGoal: 24, cashGoal: 120, winTitle: "The port is booming!",
-        intro: "Fishing boats crowd the harbor. Keep an eye on the tide, trade your catch, and supply the café before its next busy morning.",
+        intro: "Fishing boats crowd the harbor. Keep an eye on the tide, trade your catch, and supply the inn before its next busy morning.",
         events: [
-          ["⛵", "Boats unload at the quay", "Fresh fish has arrived and the harbor café needs a delivery tomorrow.", 0, 0, 0],
+          ["⛵", "Morning catch", "Fishing boats unload cheap fish. The Harbor Inn posts how many crates it needs for tomorrow's supper.", -1, 0, 0],
           ["🌊", "A strong tide", "A plentiful catch lowers the price of fish at the docks.", -1, 0, 0],
           ["🍽️", "Tourists fill the cafés", "Hungry visitors lift the bazaar's buying price for fish.", 0, 1, 0],
           ["🌫️", "Fog delays the fleet", "Fewer boats reach port today, so fish costs one extra coin to buy.", 1, 0, 0],
