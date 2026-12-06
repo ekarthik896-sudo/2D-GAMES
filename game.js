@@ -54,7 +54,7 @@
           ["🎭", "Stage expression", "A second stage pushes up timber prices. Festival builders buy up to 4 boards for 11 coins each; sell now for immediate profit or hold them for the Stage Crew tender due on Phase 24.", 0, 0, 0],
           ["🍽️", "Extra tables", "Festival inns buy up to 3 grain sacks for 6 coins each. The fishing fleet arrives tomorrow; banquet traders can wait for fish at 5 coins per crate.", 0, 0, 0],
           ["📦", "Last deliveries", "The fishing fleet brings fresh fish and the final timber shipment arrives. Banquet fish costs 5 coins per crate; timber costs 8 coins per board. Check which tender goods you still need before tomorrow's deadline.", 0, 0, 1],
-          ["🎉", "Caravanserai Festival Day", "Festival crowds raise spice demand: the bazaar pays 15 coins per pouch, and the Oasis Inn pays 19 per pouch for up to 3. Festival stalls sell pottery for 8 coins per piece and dyed cloth for 10; local buyers pay 13 for up to 4 pottery pieces and 16 for up to 3 cloth pieces.", 0, 1, 1]
+          ["🎉", "Opening night", "A fully stocked selected tender is accepted at its promised payment; incomplete tenders go unpaid. Sell surplus spice and festival goods in the final market: the bazaar pays 15 coins per spice pouch, the Oasis Inn pays 19 for up to 3, pottery buyers pay 13 for up to 4, and cloth buyers pay 16 for up to 3. End the day to check both delivery and cash goals.", 0, 1, 1]
         ]
       },
       {
@@ -578,7 +578,7 @@
         : caravanTenderPrepDay
         ? `🐪 Tender supplies · market day ${state.day}`
         : caravanFestivalDay
-        ? "🎉 Caravanserai Festival · local markets"
+        ? "🎉 Opening night · local markets"
         : harborFleetOrderDay
         ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : harborDepartureDay
@@ -799,7 +799,7 @@
       el.orderKicker.textContent = timberDay
         ? "Fair preparations"
         : caravanTenderOfferDay ? "Festival tenders"
-        : caravanFestivalDay ? "Caravanserai Festival Day"
+        : caravanFestivalDay ? "Opening night"
         : mountainFinalPrepDay ? "Tomorrow's final orders"
         : mountainFinalSaleDay ? "Final orders before close"
         : mountainTollDay ? "Today's local trading opportunity"
