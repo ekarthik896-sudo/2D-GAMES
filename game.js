@@ -49,12 +49,12 @@
         order: 3, deliveryGoal: 18, cashGoal: 205, winTitle: "A legendary caravan!",
         intro: "A caravan has reached the oasis with precious spices. Plan your trades around the long crossing and the inn's appetite for tomorrow.",
         events: [
-          ["🐪", "The caravan arrives", "Traders unpack fragrant spices. The oasis inn has posted an order for tomorrow.", 0, 0, 0],
+          ["📜", "Festival tenders", "Choose one contract due on Phase 24. The banquet needs 5 sacks of grain and 3 crates of fish; the stage crew needs 4 timber boards and 4 dyed-cloth pieces. Stock up during the remaining market days.", 0, 0, 0],
           ["🏜️", "A calm crossing", "The caravan brought plenty of spice, easing today's buying price.", -1, 0, 0],
           ["🫖", "Tea tents are busy", "Travelers flock to the bazaar for spiced tea, raising the sale price.", 0, 1, 0],
           ["🌪️", "A sandstorm on the trail", "Supplies are scarce after the storm, pushing the buying price up.", 1, 0, 0],
           ["🍲", "The oasis feast", "The inn is preparing a feast and will pay more for your delivery.", 0, 0, 1],
-          ["🌅", "Caravanserai festival", "The last evening brings eager bazaar shoppers and a generous inn.", 0, 1, 1]
+          ["🎉", "Caravanserai Festival Day", "Festival crowds raise spice demand: the bazaar pays 15 coins per pouch, and the Oasis Inn pays 19 per pouch for up to 3. Festival stalls sell pottery for 8 coins per piece and dyed cloth for 10; local buyers pay 13 for up to 4 pottery pieces and 16 for up to 3 cloth pieces.", 0, 1, 1]
         ]
       },
       {
@@ -81,11 +81,71 @@
     const mountainNormalFare = 4;
     const mountainLocalDemand = 3;
     const mountainLocalPrice = 11;
+    const caravanFestivalGoods = [
+      {
+        id: "pottery", item: "pottery", name: "pottery", displayName: "Festival pottery",
+        unit: "pieces", buyPrice: 8, sellPrice: 13, quantity: 4, buyer: "festival pottery buyers",
+        boxId: "festival-pottery-box", headingId: "festival-pottery-heading",
+        buyInputId: "festival-pottery-buy-input", buyButtonId: "festival-pottery-buy-button",
+        buyLimitId: "festival-pottery-buy-limit", sellInputId: "festival-pottery-sell-input",
+        sellButtonId: "festival-pottery-sell-button", sellLimitId: "festival-pottery-sell-limit",
+        profitId: "festival-pottery-profit", demandId: "festival-pottery-demand"
+      },
+      {
+        id: "dyedCloth", item: "dyed cloth", name: "dyed cloth", displayName: "Dyed cloth",
+        unit: "pieces", buyPrice: 10, sellPrice: 16, quantity: 3, buyer: "festival cloth buyers",
+        boxId: "festival-cloth-box", headingId: "festival-cloth-heading",
+        buyInputId: "festival-cloth-buy-input", buyButtonId: "festival-cloth-buy-button",
+        buyLimitId: "festival-cloth-buy-limit", sellInputId: "festival-cloth-sell-input",
+        sellButtonId: "festival-cloth-sell-button", sellLimitId: "festival-cloth-sell-limit",
+        profitId: "festival-cloth-profit", demandId: "festival-cloth-demand"
+      }
+    ];
+    const caravanTenderGoods = [
+      {
+        id: "grain", item: "grain", displayName: "Grain", unit: "sacks",
+        buyPrice: 4, tenderPrice: 7, boxId: "tender-grain-box", headingId: "tender-grain-heading",
+        progressId: "tender-grain-progress", inputId: "tender-grain-buy-input", buttonId: "tender-grain-buy-button",
+        limitId: "tender-grain-buy-limit"
+      },
+      {
+        id: "fish", item: "fish", displayName: "Fish", unit: "crates",
+        buyPrice: 7, tenderPrice: 12, boxId: "tender-fish-box", headingId: "tender-fish-heading",
+        progressId: "tender-fish-progress", inputId: "tender-fish-buy-input", buttonId: "tender-fish-buy-button",
+        limitId: "tender-fish-buy-limit"
+      },
+      {
+        id: "timber", item: "boards", displayName: "Timber", unit: "boards",
+        buyPrice: 8, tenderPrice: 13, boxId: "tender-timber-box", headingId: "tender-timber-heading",
+        progressId: "tender-timber-progress", inputId: "tender-timber-buy-input", buttonId: "tender-timber-buy-button",
+        limitId: "tender-timber-buy-limit"
+      },
+      {
+        id: "cloth", item: "dyed cloth", displayName: "Dyed cloth", unit: "pieces",
+        buyPrice: 10, tenderPrice: 16, boxId: "tender-cloth-box", headingId: "tender-cloth-heading",
+        progressId: "tender-cloth-progress", inputId: "tender-cloth-buy-input", buttonId: "tender-cloth-buy-button",
+        limitId: "tender-cloth-buy-limit"
+      }
+    ];
+    const caravanTenders = [
+      {
+        id: "banquet", name: "Banquet", buyer: "Festival banquet",
+        buttonId: "choose-banquet-tender",
+        goods: [{ goodId: "grain", quantity: 5 }, { goodId: "fish", quantity: 3 }]
+      },
+      {
+        id: "stageCrew", name: "Stage crew", buyer: "Festival stage crew",
+        buttonId: "choose-stage-tender",
+        goods: [{ goodId: "timber", quantity: 4 }, { goodId: "cloth", quantity: 4 }]
+      }
+    ];
 
     const state = {
       level: 0, day: 1, cash: 40, stock: 0, delivered: 0, completedLevels: [],
       pendingDelivery: 0, pendingPrice: 0, pendingPlace: "", buyerDemandRemaining: 6,
       grainBuyerDemandRemaining: 0, mountainLocation: "", mountainActionsRemaining: 0,
+      festivalBuyerDemandRemaining: { pottery: 0, dyedCloth: 0 },
+      caravanTenderId: "", caravanTenderStatus: "offered", caravanTenderPayout: 0, caravanTenderMissing: [],
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -119,6 +179,20 @@
       mountainStartControls: byId("mountain-start-controls"), startValley: byId("start-valley-button"),
       startSummit: byId("start-summit-button"), mountainLocationControls: byId("mountain-location-controls"),
       mountainLocationLabel: byId("mountain-location-label"), mountainCrossButton: byId("mountain-cross-button"),
+      festivalGoods: caravanFestivalGoods.map((good) => ({
+        box: byId(good.boxId), heading: byId(good.headingId),
+        buyInput: byId(good.buyInputId), buyButton: byId(good.buyButtonId), buyLimit: byId(good.buyLimitId),
+        sellInput: byId(good.sellInputId), sellButton: byId(good.sellButtonId), sellLimit: byId(good.sellLimitId),
+        profit: byId(good.profitId), demand: byId(good.demandId)
+      })),
+      caravanTenderPanel: byId("caravan-tender-panel"), caravanTenderHeading: byId("caravan-tender-heading"),
+      caravanTenderStatus: byId("caravan-tender-status"), caravanTenderCopy: byId("caravan-tender-copy"),
+      caravanTenderChoiceControls: byId("caravan-tender-choice-controls"),
+      caravanTenders: caravanTenders.map((tender) => byId(tender.buttonId)),
+      caravanTenderGoods: caravanTenderGoods.map((good) => ({
+        box: byId(good.boxId), heading: byId(good.headingId), progress: byId(good.progressId),
+        input: byId(good.inputId), button: byId(good.buttonId), limit: byId(good.limitId)
+      })),
       orderIcon: byId("order-icon"),
       buyAfford: byId("buy-afford-note"), buyHeading: byId("buy-heading"), buyInputLabel: byId("buy-input-label"),
       buyUnit: byId("buy-unit"), sellHeading: byId("sell-heading"), sellInputLabel: byId("sell-input-label"),
@@ -157,6 +231,15 @@
     function isMountainTollDay() { return state.level === 2 && state.day === 4; }
     function isMountainFinalPrepDay() { return state.level === 2 && state.day === 5; }
     function isMountainFinalSaleDay() { return state.level === 2 && state.day === 6; }
+    function isCaravanTenderOfferDay() { return state.level === 3 && state.day === 1; }
+    function isCaravanTenderPrepDay() { return state.level === 3 && state.day >= 1 && state.day <= 5; }
+    function isCaravanFestivalDay() { return state.level === 3 && state.day === 6; }
+    function currentCaravanTender() {
+      return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
+    }
+    function caravanTenderGood(goodId) {
+      return caravanTenderGoods.find((good) => good.id === goodId);
+    }
     function mountainFareForNextMarket() {
       if (isMountainSmithMarketDay()) return mountainTravelCost;
       return isMountainTollDay() ? mountainNormalFare : 0;
@@ -230,8 +313,13 @@
         .reduce((total, lot) => total + lot.quantity, 0);
     }
 
+    function singularUnit(unit) {
+      if (unit.endsWith("ches")) return unit.slice(0, -2);
+      return unit.endsWith("s") ? unit.slice(0, -1) : unit;
+    }
+
     function quantityWithUnit(quantity, unit) {
-      const singular = unit.endsWith("s") ? unit.slice(0, -1) : unit;
+      const singular = singularUnit(unit);
       return `${quantity} ${quantity === 1 ? singular : unit}`;
     }
 
@@ -266,6 +354,32 @@
         Math.floor(state.cash / order.buyPrice),
         currentLevel().capacity - state.stock,
         order.quantity
+      ));
+    }
+    function maxFestivalGoodBuy(good) {
+      if (!isCaravanFestivalDay()) return 0;
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / good.buyPrice),
+        currentLevel().capacity - state.stock,
+        state.festivalBuyerDemandRemaining[good.id] - currentProductStock(good)
+      ));
+    }
+    function maxFestivalGoodSell(good) {
+      if (!isCaravanFestivalDay()) return 0;
+      return Math.max(0, Math.min(
+        state.festivalBuyerDemandRemaining[good.id],
+        currentProductStock(good)
+      ));
+    }
+    function maxCaravanTenderGoodBuy(good) {
+      if (!isCaravanTenderPrepDay()) return 0;
+      const tender = currentCaravanTender();
+      const requirement = tender && tender.goods.find((entry) => entry.goodId === good.id);
+      if (!requirement) return 0;
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / good.buyPrice),
+        currentLevel().capacity - state.stock,
+        requirement.quantity - currentProductStock(good)
       ));
     }
     function maxContract() {
@@ -331,7 +445,7 @@
       if (profits.size === 1) {
         const [profit] = profits.keys();
         const coin = Math.abs(profit) === 1 ? "coin" : "coins";
-        return `${formatSignedCoins(profit)} ${coin} per ${unit.replace(/s$/, "")}`;
+        return `${formatSignedCoins(profit)} ${coin} per ${singularUnit(unit)}`;
       }
       return [...profits.entries()]
         .map(([profit, quantity]) => {
@@ -366,6 +480,10 @@
       const mountainTollDay = isMountainTollDay();
       const mountainFinalPrepDay = isMountainFinalPrepDay();
       const mountainFinalSaleDay = isMountainFinalSaleDay();
+      const caravanFestivalDay = isCaravanFestivalDay();
+      const caravanTenderOfferDay = isCaravanTenderOfferDay();
+      const caravanTenderPrepDay = isCaravanTenderPrepDay();
+      const selectedCaravanTender = currentCaravanTender();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
       const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
@@ -399,6 +517,12 @@
         ? "🛤️ Final-order market · Road reopened"
         : mountainFinalSaleDay
         ? `🏔️ Last crossing · ${state.mountainLocation ? state.mountainLocation[0].toUpperCase() + state.mountainLocation.slice(1) : "Choose a market"}`
+        : caravanTenderOfferDay
+        ? "📜 Festival tenders · select a contract"
+        : caravanTenderPrepDay
+        ? `🐪 Tender supplies · market day ${state.day}`
+        : caravanFestivalDay
+        ? "🎉 Caravanserai Festival · local markets"
         : harborFleetOrderDay
         ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : harborDepartureDay
@@ -409,10 +533,10 @@
       el.eventCopy.textContent = event[2];
       el.buyPrice.innerHTML = mountainSmithMarketDay || mountainFinalSaleDay
         ? "— <small>no new supply</small>"
-        : `${p.buy} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+        : `${p.buy} <small>coins / ${singularUnit(product.unit)}</small>`;
       el.sellPrice.innerHTML = timberDay
         ? "— <small>no fair buyers yet</small>"
-        : `${p.sell} <small>coins / ${sellProduct.unit.replace(/s$/, "")}</small>`;
+        : `${p.sell} <small>coins / ${singularUnit(sellProduct.unit)}</small>`;
       el.contractPrice.innerHTML = mountainFinalPrepDay
         ? `${mountainNormalFare} <small>coins per trip</small>`
         : mountainFinalSaleDay
@@ -429,7 +553,7 @@
         ? `${harborGrainOrder.price} <small>coins / sack</small>`
         : villageFairDay
         ? "— <small>final sales only</small>"
-        : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+        : `${p.contract} <small>coins / ${singularUnit(product.unit)}</small>`;
       el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : harborDepartureDay ? "Fish ship pays today" : mountainScaffoldsDay ? "Builders pay today" : mountainSmithMarketDay ? "Valley Smiths pay today" : mountainTollDay ? "Mountain bazaar pays today" : mountainFinalSaleDay ? "Valley Smiths pay today" : "Bazaar buys from you";
       el.contractPriceLabel.textContent = mountainFinalPrepDay ? "Restored travel fare" : mountainFinalSaleDay ? "Fare per crossing" : mountainTollDay ? "Temporary road toll" : mountainSmithMarketDay ? "Tomorrow's road cost" : bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : mountainScaffoldsDay ? "Valley Smiths pay tomorrow" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
@@ -462,6 +586,39 @@
       el.grainBuyAfford.textContent = `You can buy ${maxGrainBuy()}`;
       el.grainBuyInput.max = String(maxGrainBuy());
       el.grainBuyButton.disabled = state.locked || maxGrainBuy() < 1;
+      el.caravanTenderPanel.hidden = !caravanTenderPrepDay && !caravanFestivalDay;
+      el.caravanTenderHeading.textContent = selectedCaravanTender
+        ? `${selectedCaravanTender.name} festival tender`
+        : "Choose a festival tender";
+      el.caravanTenderChoiceControls.hidden = Boolean(selectedCaravanTender);
+      el.caravanTenders.forEach((button) => {
+        button.disabled = state.locked;
+      });
+      if (!selectedCaravanTender) {
+        el.caravanTenderStatus.textContent = "Selection required";
+        el.caravanTenderCopy.textContent = "Select one contract now. It locks for delivery on Phase 24; buy its required goods during the intervening market days.";
+      } else if (caravanFestivalDay && state.caravanTenderStatus === "fulfilled") {
+        el.caravanTenderStatus.textContent = `Fulfilled · ${state.caravanTenderPayout} coins`;
+        el.caravanTenderCopy.textContent = `${selectedCaravanTender.buyer} received the required goods. The tender payout was added to your coins; the spice delivery goal is unchanged.`;
+      } else if (caravanFestivalDay && state.caravanTenderStatus === "missed") {
+        el.caravanTenderStatus.textContent = "Not fulfilled";
+        el.caravanTenderCopy.textContent = `The tender was missed. Still needed: ${state.caravanTenderMissing.join(", ")}. No tender payout was awarded; the spice delivery goal is unchanged.`;
+      } else {
+        el.caravanTenderStatus.textContent = "Locked · due Phase 24";
+        el.caravanTenderCopy.textContent = `Collect all required goods for the ${selectedCaravanTender.name.toLowerCase()} during Phases 19–23. Items share the 12-slot warehouse.`;
+      }
+      el.caravanTenderGoods.forEach((controls, index) => {
+        const good = caravanTenderGoods[index];
+        const requirement = selectedCaravanTender && selectedCaravanTender.goods.find((entry) => entry.goodId === good.id);
+        const buyLimit = maxCaravanTenderGoodBuy(good);
+        controls.box.hidden = !caravanTenderPrepDay || !requirement;
+        controls.heading.textContent = `Buy ${good.displayName} · ${good.buyPrice} coins each`;
+        controls.progress.textContent = `${currentProductStock(good)} / ${requirement ? requirement.quantity : 0} ${good.unit} held`;
+        controls.limit.textContent = `You can buy ${buyLimit}`;
+        controls.input.max = String(buyLimit);
+        controls.button.textContent = `Buy ${good.displayName}`;
+        controls.button.disabled = state.locked || buyLimit < 1;
+      });
       el.buyBox.hidden = harborDepartureDay || mountainSmithMarketDay || mountainFinalSaleDay;
       el.grainOrderSummary.hidden = !harborFleetOrderDay && !harborDepartureDay && !mountainFinalPrepDay && !mountainFinalSaleDay;
       el.grainOrderQuantity.textContent = harborDepartureDay || mountainFinalSaleDay
@@ -531,8 +688,31 @@
       ) || "—"}`;
       el.buyerDemand.hidden = !bakingDay && !stallRepairDay && !fairPrepDay && !villageFairDay && !harborSupperDay && !pierRepairsDay && !harborDepartureDay && !mountainScaffoldsDay && !mountainSmithMarketDay && !mountainTollDay && !mountainFinalSaleDay;
       el.buyerDemand.textContent = `${stallRepairDay || fairPrepDay ? "Carpenter" : villageFairDay ? "Food vendor" : harborSupperDay ? "Harbor Inn" : pierRepairsDay ? "Dock crew" : harborDepartureDay ? "Fish ship" : mountainScaffoldsDay ? "Builders" : mountainSmithMarketDay || mountainFinalSaleDay ? "Valley Smiths" : mountainTollDay ? "Mountain bazaar" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
+      el.festivalGoods.forEach((controls, index) => {
+        const good = caravanFestivalGoods[index];
+        const buyLimit = maxFestivalGoodBuy(good);
+        const sellLimit = maxFestivalGoodSell(good);
+        controls.box.hidden = !caravanFestivalDay;
+        controls.heading.textContent = `${good.displayName} · ${good.buyPrice} to buy / ${good.sellPrice} to sell per piece`;
+        controls.buyLimit.textContent = `You can buy ${buyLimit}`;
+        controls.buyInput.max = String(buyLimit);
+        controls.buyButton.textContent = `Buy ${good.name} · ${good.buyPrice} coins each`;
+        controls.buyButton.disabled = state.locked || buyLimit < 1;
+        controls.sellLimit.textContent = `${sellLimit} available`;
+        controls.sellInput.max = String(sellLimit);
+        controls.sellButton.textContent = `Sell ${good.name} · ${good.sellPrice} coins each`;
+        controls.sellButton.disabled = state.locked || sellLimit < 1;
+        controls.profit.textContent = `Profit estimate: ${unitProfitDescription(
+          previewCosts(Math.min(positiveInteger(controls.sellInput) || 1, sellLimit), good),
+          good.sellPrice,
+          good.unit
+        ) || "—"}`;
+        controls.demand.textContent = `${good.buyer} demand remaining: ${quantityWithUnit(state.festivalBuyerDemandRemaining[good.id], good.unit)}`;
+      });
       el.orderKicker.textContent = timberDay
         ? "Fair preparations"
+        : caravanTenderOfferDay ? "Festival tenders"
+        : caravanFestivalDay ? "Caravanserai Festival Day"
         : mountainFinalPrepDay ? "Tomorrow's final orders"
         : mountainFinalSaleDay ? "Final orders before close"
         : mountainTollDay ? "Today's local trading opportunity"
@@ -558,7 +738,7 @@
           ? p.sell
           : p.contract;
       el.orderUnit.textContent = fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit;
-      el.orderUnitRate.textContent = (fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit).replace(/s$/, "");
+      el.orderUnitRate.textContent = singularUnit(fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit);
       el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : "🥖";
       el.placeName.textContent = timberDay
         ? "Upcoming market fair"
@@ -650,7 +830,9 @@
       el.mountainCrossButton.disabled = state.locked || state.mountainActionsRemaining < 1 || state.cash < mountainNormalFare;
       el.startValley.disabled = state.locked;
       el.startSummit.disabled = state.locked;
-      el.endDay.disabled = state.locked || (mountainFinalSaleDay && !state.mountainLocation);
+      el.endDay.disabled = state.locked
+        || (mountainFinalSaleDay && !state.mountainLocation)
+        || (caravanTenderOfferDay && !state.caravanTenderId);
       el.endDay.innerHTML = mountainSmithMarketDay
         ? `Pay ${mountainTravelCost}-coin road cost &amp; continue <span aria-hidden="true">→</span>`
         : mountainTollDay || mountainFinalPrepDay
@@ -764,6 +946,50 @@
       showToast(`Bought ${quantityWithUnit(quantity, order.unit)} of grain for ${total} coins.`);
     }
 
+    function buyFestivalGood(good, controls) {
+      const quantity = positiveInteger(controls.buyInput);
+      const limit = maxFestivalGoodBuy(good);
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} pieces of ${good.name}.`);
+        return;
+      }
+      const total = quantity * good.buyPrice;
+      state.cash -= total;
+      state.stock += quantity;
+      state.inventoryLots.push({
+        quantity,
+        unitCost: good.buyPrice,
+        item: good.item,
+        unit: good.unit
+      });
+      addLog(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.name}`, `−${total} coins`);
+      controls.buyInput.value = "1";
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.name} for ${total} coins.`);
+    }
+
+    function buyCaravanTenderGood(good, controls) {
+      const quantity = positiveInteger(controls.input);
+      const limit = maxCaravanTenderGoodBuy(good);
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} ${good.unit} of ${good.displayName.toLowerCase()}.`);
+        return;
+      }
+      const total = quantity * good.buyPrice;
+      state.cash -= total;
+      state.stock += quantity;
+      state.inventoryLots.push({
+        quantity,
+        unitCost: good.buyPrice,
+        item: good.item,
+        unit: good.unit
+      });
+      addLog(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName.toLowerCase()} for the tender`, `−${total} coins`);
+      controls.input.value = "1";
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName.toLowerCase()} for ${total} coins.`);
+    }
+
     function sell() {
       const quantity = positiveInteger(el.sellInput);
       const product = currentSellProduct();
@@ -829,6 +1055,73 @@
       el.grainSellInput.value = "1";
       render();
       showToast(`Sold ${quantityWithUnit(quantity, order.unit)} to ${order.buyer} for ${total} coins.`);
+    }
+
+    function sellFestivalGood(good, controls) {
+      const quantity = positiveInteger(controls.sellInput);
+      const available = maxFestivalGoodSell(good);
+      if (quantity < 1 || quantity > available) {
+        showToast(`Only ${available} pieces of ${good.name} can be sold to festival buyers.`);
+        return;
+      }
+      const costs = consumeInventory(quantity, good);
+      const total = quantity * good.sellPrice;
+      const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
+      state.cash += total;
+      state.festivalBuyerDemandRemaining[good.id] -= quantity;
+      addLog(
+        `Sold ${quantityWithUnit(quantity, good.unit)} to ${good.buyer} · profit ${unitProfitDescription(costs, good.sellPrice, good.unit)}`,
+        `${formatSignedCoins(total)} coins · ${formatSignedCoins(profit)} profit`
+      );
+      controls.sellInput.value = "1";
+      render();
+      showToast(`Sold ${quantityWithUnit(quantity, good.unit)} of ${good.name} for ${total} coins.`);
+    }
+
+    function selectCaravanTender(tenderId) {
+      if (!isCaravanTenderOfferDay() || state.caravanTenderId) return;
+      const tender = caravanTenders.find((entry) => entry.id === tenderId);
+      if (!tender) return;
+      state.caravanTenderId = tender.id;
+      state.caravanTenderStatus = "active";
+      render();
+      showToast(`${tender.name} tender selected. Collect its goods before Phase 24.`);
+    }
+
+    function settleCaravanTender() {
+      const tender = currentCaravanTender();
+      if (!tender) return;
+      const missing = tender.goods
+        .map((requirement) => {
+          const good = caravanTenderGood(requirement.goodId);
+          const shortfall = requirement.quantity - currentProductStock(good);
+          return shortfall > 0
+            ? `${quantityWithUnit(shortfall, good.unit)} of ${good.displayName.toLowerCase()}`
+            : "";
+        })
+        .filter(Boolean);
+      if (missing.length) {
+        state.caravanTenderStatus = "missed";
+        state.caravanTenderMissing = missing;
+        addLog(`Missed the ${tender.name.toLowerCase()} tender`, `Missing ${missing.join(" and ")}`);
+        return;
+      }
+      let payout = 0;
+      let cost = 0;
+      for (const requirement of tender.goods) {
+        const good = caravanTenderGood(requirement.goodId);
+        const costs = consumeInventory(requirement.quantity, good);
+        payout += requirement.quantity * good.tenderPrice;
+        cost += costs.reduce((sum, unitCost) => sum + unitCost, 0);
+      }
+      state.cash += payout;
+      state.caravanTenderPayout = payout;
+      state.caravanTenderStatus = "fulfilled";
+      state.caravanTenderMissing = [];
+      addLog(
+        `Fulfilled the ${tender.name.toLowerCase()} tender`,
+        `${formatSignedCoins(payout)} coins · ${formatSignedCoins(payout - cost)} profit`
+      );
     }
 
     function chooseMountainStartingSide(location) {
@@ -940,6 +1233,10 @@
 
     function endDay() {
       if (state.locked) return;
+      if (isCaravanTenderOfferDay() && !state.caravanTenderId) {
+        showToast("Choose one festival tender before closing the day.");
+        return;
+      }
       if (isMountainFinalSaleDay() && !state.mountainLocation) {
         showToast("Choose a starting market before closing the day.");
         return;
@@ -996,6 +1293,9 @@
       } else if (isHarborDepartureDay()) {
         state.buyerDemandRemaining = harborFishOrder.quantity;
         state.grainBuyerDemandRemaining = harborGrainOrder.quantity;
+      } else if (isCaravanFestivalDay()) {
+        state.festivalBuyerDemandRemaining = { pottery: 4, dyedCloth: 3 };
+        settleCaravanTender();
       }
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
@@ -1023,6 +1323,11 @@
       state.grainBuyerDemandRemaining = 0;
       state.mountainLocation = "";
       state.mountainActionsRemaining = 0;
+      state.festivalBuyerDemandRemaining = { pottery: 0, dyedCloth: 0 };
+      state.caravanTenderId = "";
+      state.caravanTenderStatus = "offered";
+      state.caravanTenderPayout = 0;
+      state.caravanTenderMissing = [];
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -1031,6 +1336,13 @@
       el.contractInput.value = "0";
       el.grainBuyInput.value = "1";
       el.grainSellInput.value = "1";
+      el.festivalGoods.forEach((controls) => {
+        controls.buyInput.value = "1";
+        controls.sellInput.value = "1";
+      });
+      el.caravanTenderGoods.forEach((controls) => {
+        controls.input.value = "1";
+      });
       render();
     }
 
@@ -1054,6 +1366,33 @@
     el.startValley.addEventListener("click", () => chooseMountainStartingSide("valley"));
     el.startSummit.addEventListener("click", () => chooseMountainStartingSide("summit"));
     el.mountainCrossButton.addEventListener("click", crossMountainMarket);
+    el.festivalGoods.forEach((controls, index) => {
+      const good = caravanFestivalGoods[index];
+      controls.buyButton.addEventListener("click", () => buyFestivalGood(good, controls));
+      controls.sellButton.addEventListener("click", () => sellFestivalGood(good, controls));
+      controls.buyInput.addEventListener("input", () => {
+        const limit = maxFestivalGoodBuy(good);
+        if (Number(controls.buyInput.value) > limit) controls.buyInput.value = String(limit);
+        render();
+      });
+      controls.sellInput.addEventListener("input", () => {
+        const limit = maxFestivalGoodSell(good);
+        if (Number(controls.sellInput.value) > limit) controls.sellInput.value = String(limit);
+        render();
+      });
+    });
+    el.caravanTenders.forEach((button, index) => {
+      button.addEventListener("click", () => selectCaravanTender(caravanTenders[index].id));
+    });
+    el.caravanTenderGoods.forEach((controls, index) => {
+      const good = caravanTenderGoods[index];
+      controls.button.addEventListener("click", () => buyCaravanTenderGood(good, controls));
+      controls.input.addEventListener("input", () => {
+        const limit = maxCaravanTenderGoodBuy(good);
+        if (Number(controls.input.value) > limit) controls.input.value = String(limit);
+        render();
+      });
+    });
     el.endDay.addEventListener("click", endDay);
     el.retry.addEventListener("click", () => {
       if (state.locked) closeModal();

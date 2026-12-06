@@ -55,6 +55,21 @@
             <div class="price"><p class="price-label" id="contract-price-label">Customer order pays</p><p class="price-value" id="contract-price">7 <small>coins / sack</small></p></div>
           </div>
 
+          <div class="trade-box" id="caravan-tender-panel" hidden>
+            <div class="trade-heading"><strong id="caravan-tender-heading">Choose a festival tender</strong><span id="caravan-tender-status">Selection required</span></div>
+            <p class="tender-copy" id="caravan-tender-copy">Select one contract due on Phase 24.</p>
+            <div class="tender-choice-grid" id="caravan-tender-choice-controls">
+              <button class="tender-choice" id="choose-banquet-tender" type="button">
+                <strong>Banquet</strong>
+                <span>5 sacks of grain + 3 crates of fish · pays 7 coins per sack and 12 per crate</span>
+              </button>
+              <button class="tender-choice" id="choose-stage-tender" type="button">
+                <strong>Stage crew</strong>
+                <span>4 timber boards + 4 dyed-cloth pieces · pays 13 coins per board and 16 per piece</span>
+              </button>
+            </div>
+          </div>
+
           <div class="trade-box" id="buy-trade-box">
             <div class="trade-heading">            <strong id="buy-heading">Buy grain from suppliers</strong><span id="buy-afford-note">You can afford 10</span></div>
             <div class="trade-controls">
@@ -70,6 +85,38 @@
               <button class="button button-primary" id="grain-buy-button" type="button">Buy grain</button>
             </div>
           </div>
+          <div class="trade-box" id="tender-grain-box" hidden>
+            <div class="trade-heading"><strong id="tender-grain-heading">Buy grain</strong><span id="tender-grain-progress">0 / 5 sacks held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Sacks of grain for the tender</span><input id="tender-grain-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>sacks</small></label>
+              <button class="button button-primary" id="tender-grain-buy-button" type="button">Buy grain</button>
+            </div>
+            <p class="tender-buy-note" id="tender-grain-buy-limit">You can buy 5 sacks</p>
+          </div>
+          <div class="trade-box" id="tender-fish-box" hidden>
+            <div class="trade-heading"><strong id="tender-fish-heading">Buy fish</strong><span id="tender-fish-progress">0 / 3 crates held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Crates of fish for the tender</span><input id="tender-fish-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>crates</small></label>
+              <button class="button button-primary" id="tender-fish-buy-button" type="button">Buy fish</button>
+            </div>
+            <p class="tender-buy-note" id="tender-fish-buy-limit">You can buy 3 crates</p>
+          </div>
+          <div class="trade-box" id="tender-timber-box" hidden>
+            <div class="trade-heading"><strong id="tender-timber-heading">Buy timber</strong><span id="tender-timber-progress">0 / 4 boards held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Timber boards for the tender</span><input id="tender-timber-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>boards</small></label>
+              <button class="button button-primary" id="tender-timber-buy-button" type="button">Buy timber</button>
+            </div>
+            <p class="tender-buy-note" id="tender-timber-buy-limit">You can buy 4 boards</p>
+          </div>
+          <div class="trade-box" id="tender-cloth-box" hidden>
+            <div class="trade-heading"><strong id="tender-cloth-heading">Buy dyed cloth</strong><span id="tender-cloth-progress">0 / 4 pieces held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of dyed cloth for the tender</span><input id="tender-cloth-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>pieces</small></label>
+              <button class="button button-primary" id="tender-cloth-buy-button" type="button">Buy dyed cloth</button>
+            </div>
+            <p class="tender-buy-note" id="tender-cloth-buy-limit">You can buy 4 pieces</p>
+          </div>
 
           <div class="trade-box">
             <div class="trade-heading">            <strong id="sell-heading">Sell grain at the bazaar</strong><span id="sell-stock-note">0 available</span></div>
@@ -80,6 +127,36 @@
             <div class="sale-insight" id="sale-insight">
               <p id="sale-profit-note">Profit per sack: —</p>
               <p id="buyer-demand-note" hidden></p>
+            </div>
+          </div>
+          <div class="trade-box festival-good-box" id="festival-pottery-box" hidden>
+            <div class="trade-heading"><strong id="festival-pottery-heading">Festival pottery</strong><span id="festival-pottery-buy-limit">You can buy 4</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of pottery to buy</span><input id="festival-pottery-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>pieces</small></label>
+              <button class="button button-primary" id="festival-pottery-buy-button" type="button">Buy pottery</button>
+            </div>
+            <div class="trade-controls festival-good-sale-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of pottery to sell</span><input id="festival-pottery-sell-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="festival-pottery-sell-limit">pieces</small></label>
+              <button class="button button-light" id="festival-pottery-sell-button" type="button">Sell pottery</button>
+            </div>
+            <div class="sale-insight">
+              <p id="festival-pottery-profit">Profit estimate: —</p>
+              <p id="festival-pottery-demand">Festival pottery buyers demand remaining: 4 pieces</p>
+            </div>
+          </div>
+          <div class="trade-box festival-good-box" id="festival-cloth-box" hidden>
+            <div class="trade-heading"><strong id="festival-cloth-heading">Dyed cloth</strong><span id="festival-cloth-buy-limit">You can buy 3</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of dyed cloth to buy</span><input id="festival-cloth-buy-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>pieces</small></label>
+              <button class="button button-primary" id="festival-cloth-buy-button" type="button">Buy dyed cloth</button>
+            </div>
+            <div class="trade-controls festival-good-sale-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of dyed cloth to sell</span><input id="festival-cloth-sell-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="festival-cloth-sell-limit">pieces</small></label>
+              <button class="button button-light" id="festival-cloth-sell-button" type="button">Sell dyed cloth</button>
+            </div>
+            <div class="sale-insight">
+              <p id="festival-cloth-profit">Profit estimate: —</p>
+              <p id="festival-cloth-demand">Festival cloth buyers demand remaining: 3 pieces</p>
             </div>
           </div>
           <div class="trade-box" id="grain-sell-box" hidden>

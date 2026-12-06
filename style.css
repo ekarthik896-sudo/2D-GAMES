@@ -103,8 +103,18 @@
     .sale-insight { display: grid; gap: 4px; margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.4; }
     .sale-insight p { margin: 0; }
     .sale-insight p:first-child { color: var(--green-dark); font-weight: 750; }
+    .tender-copy { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .tender-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .tender-choice-grid[hidden] { display: none; }
+    .tender-choice { display: grid; gap: 6px; padding: 12px; border: 1px solid #ded9cb; border-radius: 10px; color: var(--ink); background: #fff; text-align: left; cursor: pointer; }
+    .tender-choice:hover:not(:disabled) { border-color: var(--green); background: #f7f8f2; }
+    .tender-choice:disabled { cursor: not-allowed; opacity: .5; }
+    .tender-choice strong { font-size: 13px; }
+    .tender-choice span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .tender-buy-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
     .trade-controls { display: flex; gap: 9px; }
     #mountain-start-controls[hidden] { display: none; }
+    .festival-good-sale-controls { margin-top: 9px; }
     input[type="number"] {
       width: 100%;
       min-width: 0;
@@ -217,6 +227,7 @@
       .price-value { font-size: 15px; }
       .trade-controls { align-items: stretch; }
       .trade-controls .button { padding-right: 10px; padding-left: 10px; }
+      .tender-choice-grid { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
