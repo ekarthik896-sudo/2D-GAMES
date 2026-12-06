@@ -30,12 +30,12 @@
         ]
       },
       {
-        name: "Mountain Pass", title: "Trade across the mountains", item: "apples", unit: "baskets",
-        emoji: "🍎", place: "Cider house", startCash: 90, capacity: 12, buy: 8, sell: 10, contract: 13,
-        order: 4, deliveryGoal: 24, cashGoal: 155, winTitle: "Orchard season is a success!",
+        name: "Mountain Pass", title: "Trade across the mountains", item: "timber", unit: "boards",
+        emoji: "🪵", place: "Summit", startCash: 90, capacity: 12, buy: 8, sell: 10, contract: 13,
+        order: 4, deliveryGoal: 24, cashGoal: 155, winTitle: "The summit rewards your trade!",
         intro: "A high mountain pass brings traders and their goods together. Read the market, manage your warehouse, and supply local buyers to make a name among the region's traders.",
         events: [
-          ["🍎", "The orchard gates open", "Pickers bring fresh apples to market. The cider house wants a delivery tomorrow.", 0, 0, 0],
+          ["🪵", "Valley depot", "Timber is discounted at the valley depot today. The Summit posts tomorrow's buying price at 13 coins per board, up to 4 boards. Calculate your margin before loading for the climb.", -2, 0, 0],
           ["🌼", "Blossom bounty", "A bumper harvest means orchard apples are cheaper today.", -1, 0, 0],
           ["🧺", "The village picnic", "Picnickers are buying extra fruit at the bazaar.", 0, 1, 0],
           ["🌬️", "A brisk hilltop wind", "The harvest is harder to bring down the hill, lifting the buying price.", 1, 0, 0],
@@ -85,6 +85,7 @@
 
     const byId = (id) => document.getElementById(id);
     const el = {
+      hero: document.querySelector(".hero"),
       levelEyebrow: byId("level-eyebrow"), levelTitle: byId("level-title"), levelCopy: byId("level-copy"),
       cash: byId("cash-value"), stock: byId("stock-value"), capacity: byId("capacity-value"),
       stockUnit: byId("stock-unit"), warehouseIcon: byId("warehouse-icon"), deliveryUnit: byId("delivery-unit"),
@@ -140,6 +141,7 @@
     function isHarborStormDay() { return state.level === 1 && state.day === 4; }
     function isHarborFleetOrderDay() { return state.level === 1 && state.day === 5; }
     function isHarborDepartureDay() { return state.level === 1 && state.day === 6; }
+    function isMountainDepotDay() { return state.level === 2 && state.day === 1; }
     function currentOrderBuyer() {
       return isFairPrepDay() || isVillageFairDay()
         ? "Food vendors"
@@ -310,6 +312,7 @@
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
       const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
 
+      el.hero.style.setProperty("--hero-icon", `"${level.emoji}"`);
       el.levelEyebrow.textContent = `Level ${state.level + 1} · ${level.name}`;
       el.levelTitle.textContent = level.title;
       el.levelCopy.textContent = level.intro;
@@ -349,15 +352,16 @@
         ? "— <small>final sales only</small>"
         : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
       el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : harborDepartureDay ? "Fish ship pays today" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : "Customer order pays";
+      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
         ? "Sawmill sells to you"
+        : isMountainDepotDay() ? "Valley depot sells to you"
         : harborStormDay ? "Limited storm fish supply"
           : state.level === 0 ? "Farmers sell to you"
             : state.level === 1 ? "Fishing boats sell to you" : "Suppliers sell to you";
       el.buyHeading.textContent = harborStormDay
         ? "Buy fish from limited storm stocks"
-        : `Buy ${product.item} from ${timberDay || harborSupperDay ? "the sawmill" : state.level === 1 ? "fishing boats" : "suppliers"}`;
+        : `Buy ${product.item} from ${timberDay || harborSupperDay ? "the sawmill" : isMountainDepotDay() ? "the valley depot" : state.level === 1 ? "fishing boats" : "suppliers"}`;
       el.buyButton.textContent = `Buy ${product.item}`;
       el.buyInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to buy`;
       el.buyUnit.textContent = product.unit;

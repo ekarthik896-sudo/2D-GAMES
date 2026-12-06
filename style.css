@@ -56,7 +56,7 @@
       background: linear-gradient(115deg, #315c41 0%, #447852 56%, #668b57 100%);
       box-shadow: var(--shadow);
     }
-    .hero::after { position: absolute; right: 26px; bottom: -48px; content: "🌾"; font-size: 182px; opacity: .15; transform: rotate(-12deg); }
+    .hero::after { position: absolute; right: 26px; bottom: -48px; content: var(--hero-icon, "🌾"); font-size: 182px; opacity: .15; transform: rotate(-12deg); }
     .hero-content { position: relative; z-index: 1; max-width: 650px; }
     .eyebrow { margin: 0 0 10px; color: #e6d39e; font-size: 11px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase; }
     h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(29px, 5vw, 42px); font-weight: 600; letter-spacing: -1px; }
