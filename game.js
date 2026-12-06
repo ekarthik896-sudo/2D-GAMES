@@ -4,12 +4,12 @@
       {
         name: "Village Market", title: "A fresh start in the village", item: "grain", unit: "sacks",
         emoji: "🌾", place: "Village bakery", startCash: 40, capacity: 12, buy: 4, sell: 5, contract: 7,
-        order: 6, deliveryGoal: 30, cashGoal: 90, winTitle: "The village trusts you!",
+        order: 6, deliveryGoal: 24, cashGoal: 90, winTitle: "The village trusts you!",
         intro: "Farmers have brought in their grain, and the village bakery needs a delivery tomorrow. Buy carefully, choose how much to promise, and build a thriving market.",
         events: [
           ["🌤️", "The farmers' carts arrive", "Local farmers offer fresh grain at the usual price. The bakery has posted an order for tomorrow.", 0, 0, 0],
           ["🥖", "Baking day", "The bakery pays 7 coins per sack for up to 6 sacks. Sell grain to the bakery and watch its remaining demand.", 0, 2, 0],
-          ["🌱", "A generous harvest", "The farmers have plenty of grain to sell, so today's buying price drops by one coin.", -1, 0, 0],
+          ["🪵", "Timber delivery", "The sawmill offers discounted boards for 3 coins each. A carpenter measures the stalls for the upcoming market fair; keep boards in your warehouse for the next phase.", -1, 0, 0],
           ["🥖", "The bakery is baking extra", "A village celebration brings more customers. The bakery pays one extra coin per sack.", 0, 0, 1],
           ["🌧️", "Rain slows the carts", "Fewer farmers make it to market today, nudging the buying price up by one coin.", 1, 0, 0],
           ["🎪", "Harvest fair", "The fair brings a hungry crowd. Bazaar and bakery buyers both pay an extra coin today.", 0, 1, 1]
@@ -83,7 +83,7 @@
     const el = {
       levelEyebrow: byId("level-eyebrow"), levelTitle: byId("level-title"), levelCopy: byId("level-copy"),
       cash: byId("cash-value"), stock: byId("stock-value"), capacity: byId("capacity-value"),
-      stockUnit: byId("stock-unit"), deliveryUnit: byId("delivery-unit"),
+      stockUnit: byId("stock-unit"), warehouseIcon: byId("warehouse-icon"), deliveryUnit: byId("delivery-unit"),
       delivered: byId("delivered-value"), deliveryGoal: byId("delivery-goal-value"), day: byId("day-value"),
       phase: byId("phase-chip"), marketSubtitle: byId("market-subtitle"), eventIcon: byId("event-icon"),
       eventTitle: byId("event-title"), eventCopy: byId("event-copy"), buyPrice: byId("buy-price"),
@@ -113,6 +113,20 @@
     function currentLevel() { return levels[state.level]; }
     function currentEvent() { return currentLevel().events[state.day - 1]; }
     function isBakingDay() { return state.level === 0 && state.day === 2; }
+    function isTimberDay() { return state.level === 0 && state.day === 3; }
+    function currentProduct() {
+      if (isTimberDay()) {
+        return { ...currentLevel(), item: "boards", unit: "boards", emoji: "🪵", buy: 4, sell: 0, contract: 0, place: "Carpenter" };
+      }
+      return currentLevel();
+    }
+
+    function currentProductStock(product) {
+      const selectedProduct = product || currentProduct();
+      return state.inventoryLots
+        .filter((lot) => lot.item === selectedProduct.item)
+        .reduce((total, lot) => total + lot.quantity, 0);
+    }
 
     function quantityWithUnit(quantity, unit) {
       const singular = unit.endsWith("s") ? unit.slice(0, -1) : unit;
@@ -121,12 +135,11 @@
 
     function prices() {
       const event = currentEvent();
-      const level = currentLevel();
-      const bakingDay = isBakingDay();
+      const level = currentProduct();
       return {
         buy: Math.max(1, level.buy + event[3]),
-        sell: Math.max(1, level.sell + event[4]),
-        contract: Math.max(1, level.contract + event[5])
+        sell: isTimberDay() ? 0 : Math.max(1, level.sell + event[4]),
+        contract: isTimberDay() ? 0 : Math.max(1, level.contract + event[5])
       };
     }
     function maxBuy() {
@@ -137,16 +150,21 @@
       ));
     }
     function maxContract() {
-      return isBakingDay() ? 0 : Math.max(0, Math.min(currentLevel().order, state.stock));
+      return isBakingDay() || isTimberDay()
+        ? 0
+        : Math.max(0, Math.min(currentLevel().order, currentProductStock()));
     }
     function maxSell() {
-      const available = Math.max(0, state.stock - (Number(el.contractInput.value) || 0));
+      const available = Math.max(0, currentProductStock() - (Number(el.contractInput.value) || 0));
+      if (isTimberDay()) return 0;
       return isBakingDay() ? Math.min(available, state.buyerDemandRemaining) : available;
     }
-    function previewCosts(quantity) {
+    function previewCosts(quantity, product) {
+      const selectedProduct = product || currentProduct();
       let remaining = quantity;
       const costs = [];
       for (const lot of state.inventoryLots) {
+        if (lot.item !== selectedProduct.item) continue;
         const count = Math.min(remaining, lot.quantity);
         for (let index = 0; index < count; index += 1) costs.push(lot.unitCost);
         remaining -= count;
@@ -154,16 +172,18 @@
       }
       return costs;
     }
-    function consumeInventory(quantity) {
+    function consumeInventory(quantity, product) {
+      const selectedProduct = product || currentProduct();
       let remaining = quantity;
       const costs = [];
       while (remaining > 0) {
-        const lot = state.inventoryLots[0];
+        const lotIndex = state.inventoryLots.findIndex((entry) => entry.item === selectedProduct.item);
+        const lot = state.inventoryLots[lotIndex];
         const count = Math.min(remaining, lot.quantity);
         for (let index = 0; index < count; index += 1) costs.push(lot.unitCost);
         lot.quantity -= count;
         remaining -= count;
-        if (lot.quantity === 0) state.inventoryLots.shift();
+        if (lot.quantity === 0) state.inventoryLots.splice(lotIndex, 1);
       }
       state.stock -= quantity;
       return costs;
@@ -176,10 +196,14 @@
       }
       if (profits.size === 1) {
         const [profit] = profits.keys();
-        return `${formatSignedCoins(profit)} coins per ${unit.replace(/s$/, "")}`;
+        const coin = Math.abs(profit) === 1 ? "coin" : "coins";
+        return `${formatSignedCoins(profit)} ${coin} per ${unit.replace(/s$/, "")}`;
       }
       return [...profits.entries()]
-        .map(([profit, quantity]) => `${formatSignedCoins(profit)} coins on ${quantityWithUnit(quantity, unit)}`)
+        .map(([profit, quantity]) => {
+          const coin = Math.abs(profit) === 1 ? "coin" : "coins";
+          return `${formatSignedCoins(profit)} ${coin} on ${quantityWithUnit(quantity, unit)}`;
+        })
         .join("; ");
     }
     function formatSignedCoins(amount) {
@@ -189,11 +213,14 @@
 
     function render() {
       const level = currentLevel();
+      const product = currentProduct();
       const event = currentEvent();
       const p = prices();
       const bakingDay = isBakingDay();
+      const timberDay = isTimberDay();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
+      const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
 
       el.levelEyebrow.textContent = `Level ${state.level + 1} · ${level.name}`;
       el.levelTitle.textContent = level.title;
@@ -201,62 +228,71 @@
       el.cash.innerHTML = money(state.cash);
       el.stock.textContent = state.stock;
       el.capacity.textContent = level.capacity;
-      el.stockUnit.textContent = level.unit;
+      el.warehouseIcon.textContent = product.emoji;
+      el.stockUnit.textContent = storedProducts.size > 1
+        ? "goods"
+        : (storedProducts.size === 1 ? state.inventoryLots[0].unit : product.unit);
       el.deliveryUnit.textContent = level.unit;
       el.delivered.textContent = state.delivered;
       el.deliveryGoal.textContent = level.deliveryGoal;
       el.day.textContent = state.day;
       el.phase.textContent = `PHASE ${state.level * 6 + state.day} OF 30`;
-      el.marketSubtitle.textContent = `${level.emoji} ${level.item[0].toUpperCase()}${level.item.slice(1)} market · Day ${state.day}`;
+      el.marketSubtitle.textContent = `${product.emoji} ${product.item[0].toUpperCase()}${product.item.slice(1)} market · Day ${state.day}`;
       el.eventIcon.textContent = event[0];
       el.eventTitle.textContent = event[1];
       el.eventCopy.textContent = event[2];
-      el.buyPrice.innerHTML = `${p.buy} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
-      el.sellPrice.innerHTML = `${p.sell} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
-      el.contractPrice.innerHTML = `${p.contract} <small>coins / ${level.unit.replace(/s$/, "")}</small>`;
-      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : "Customer order pays";
-      el.supplierLabel.textContent = state.level === 0 ? "Farmers sell to you" : "Suppliers sell to you";
-      el.buyHeading.textContent = `Buy ${level.item} from suppliers`;
-      el.buyButton.textContent = `Buy ${level.item}`;
-      el.buyInputLabel.textContent = `${level.unit[0].toUpperCase()}${level.unit.slice(1)} to buy`;
-      el.buyUnit.textContent = level.unit;
-      el.sellHeading.textContent = `Sell ${level.item} at the bazaar`;
-      el.sellButton.textContent = `Sell ${level.item}`;
-      el.sellInputLabel.textContent = `${level.unit[0].toUpperCase()}${level.unit.slice(1)} to sell`;
-      el.sellUnit.textContent = level.unit;
+      el.buyPrice.innerHTML = `${p.buy} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+      el.sellPrice.innerHTML = timberDay
+        ? "— <small>no fair buyers yet</small>"
+        : `${p.sell} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+      el.contractPrice.innerHTML = timberDay
+        ? "— <small>not posted</small>"
+        : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : "Bazaar buys from you";
+      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : "Customer order pays";
+      el.supplierLabel.textContent = timberDay ? "Sawmill sells to you" : state.level === 0 ? "Farmers sell to you" : "Suppliers sell to you";
+      el.buyHeading.textContent = `Buy ${product.item} from ${timberDay ? "the sawmill" : "suppliers"}`;
+      el.buyButton.textContent = `Buy ${product.item}`;
+      el.buyInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to buy`;
+      el.buyUnit.textContent = product.unit;
       el.buyAfford.textContent = `You can buy ${maxBuy()}`;
-      el.sellHeading.textContent = bakingDay
-        ? `Sell ${level.item} to the bakery`
-        : `Sell ${level.item} at the bazaar`;
-      el.sellButton.textContent = bakingDay ? "Sell to bakery" : `Sell ${level.item}`;
+      el.sellHeading.textContent = timberDay
+        ? "Hold boards for the fair"
+        : bakingDay ? `Sell ${product.item} to the bakery` : `Sell ${product.item} at the bazaar`;
+      el.sellButton.textContent = bakingDay ? "Sell to bakery" : `Sell ${product.item}`;
+      el.sellInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to sell`;
+      el.sellUnit.textContent = product.unit;
       el.sellStock.textContent = `${maxSell()} available`;
       el.buyButton.disabled = state.locked || maxBuy() < 1;
-      el.sellButton.disabled = state.locked || maxSell() < 1;
+      el.sellButton.disabled = state.locked || maxSell() < 1 || p.sell < 1;
       el.buyInput.max = String(maxBuy());
       el.sellInput.max = String(maxSell());
-      el.saleProfit.textContent = `Profit per sack: ${unitProfitDescription(
-        previewCosts(Math.min(positiveInteger(el.sellInput) || 1, maxSell())),
+      el.saleProfit.textContent = timberDay
+        ? "No buyer orders for boards have been posted yet."
+        : `Profit estimate: ${unitProfitDescription(
+        previewCosts(Math.min(positiveInteger(el.sellInput) || 1, maxSell()), product),
         p.sell,
-        level.unit
+        product.unit
       ) || "—"}`;
       el.buyerDemand.hidden = !bakingDay;
       el.buyerDemand.textContent = `Bakery demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, level.unit)}`;
-      el.orderKicker.textContent = bakingDay ? "Today's buyer demand" : "Tomorrow's order";
-      el.orderQuantity.textContent = bakingDay ? state.buyerDemandRemaining : level.order;
-      el.orderRate.textContent = bakingDay ? p.sell : p.contract;
-      el.orderUnit.textContent = level.unit;
-      el.orderUnitRate.textContent = level.unit.replace(/s$/, "");
-      el.placeName.textContent = level.place;
-      el.contractWrap.hidden = bakingDay;
+      el.orderKicker.textContent = timberDay ? "Fair preparations" : bakingDay ? "Today's buyer demand" : "Tomorrow's order";
+      el.orderQuantity.textContent = timberDay ? "—" : bakingDay ? state.buyerDemandRemaining : level.order;
+      el.orderRate.textContent = timberDay ? "—" : bakingDay ? p.sell : p.contract;
+      el.orderUnit.textContent = product.unit;
+      el.orderUnitRate.textContent = product.unit.replace(/s$/, "");
+      el.placeName.textContent = timberDay ? "Upcoming market fair" : level.place;
+      el.contractWrap.hidden = bakingDay || timberDay;
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
-      el.place.textContent = bakingDay
+      el.place.textContent = timberDay
+        ? "The carpenter is measuring stalls for the upcoming market fair. Store discounted boards now; the buyer's price and demand will be posted in the next phase."
+        : bakingDay
         ? `The bakery pays ${p.sell} coins per sack for up to 6 sacks today. Sell directly from your warehouse to fill its remaining demand.`
-        : `${level.place} needs ${level.item} for its morning trade. Choose how many ${level.unit} from your warehouse to promise.`;
+        : `${level.place} needs ${product.item} for its morning trade. Choose how many ${product.unit} from your warehouse to promise.`;
       el.contractNote.textContent = maxCommit > 0
-        ? `${quantityWithUnit(contractQty, level.unit)} reserved for tomorrow. Unreserved ${level.item} can still be sold at the bazaar.`
-        : `Buy ${level.item} first, then choose how many ${level.unit} to reserve for tomorrow's order.`;
+        ? `${quantityWithUnit(contractQty, product.unit)} reserved for tomorrow. Unreserved ${product.item} can still be sold at the bazaar.`
+        : `Buy ${product.item} first, then choose how many ${product.unit} to reserve for tomorrow's order.`;
       el.goalCash.textContent = `${level.cashGoal} coins`;
       el.goalTitle.textContent = `${level.name} goal`;
       const progress = Math.min(100, (state.delivered / level.deliveryGoal) * 100);
@@ -265,7 +301,9 @@
       el.goalBar.setAttribute("aria-valuemax", String(level.deliveryGoal));
       el.goalHint.textContent = `Deliver ${level.deliveryGoal} ${level.unit} to the ${level.place.toLowerCase()} and finish with at least ${level.cashGoal} coins to unlock the next market.`;
       el.endDay.disabled = state.locked;
-      el.endDay.innerHTML = state.day === 6
+      el.endDay.innerHTML = timberDay
+        ? `Continue to market fair <span aria-hidden="true">→</span>`
+        : state.day === 6
         ? `Finish level &amp; deliver order <span aria-hidden="true">→</span>`
         : `End day &amp; deliver order <span aria-hidden="true">→</span>`;
       renderLog();
@@ -322,33 +360,37 @@
     function buy() {
       const quantity = positiveInteger(el.buyInput);
       const limit = maxBuy();
+      const product = currentProduct();
       if (quantity < 1 || quantity > limit) {
-        showToast(`Choose between 1 and ${limit} ${currentLevel().unit}.`);
+        showToast(`Choose between 1 and ${limit} ${product.unit}.`);
         return;
       }
       const unitCost = prices().buy;
       const total = quantity * unitCost;
       state.cash -= total;
       state.stock += quantity;
-      state.inventoryLots.push({ quantity, unitCost });
-      addLog(`Bought ${quantityWithUnit(quantity, currentLevel().unit)} of ${currentLevel().item}`, `−${total} coins`);
+      state.inventoryLots.push({ quantity, unitCost, item: product.item, unit: product.unit });
+      const description = product.item === product.unit
+        ? quantityWithUnit(quantity, product.unit)
+        : `${quantityWithUnit(quantity, product.unit)} of ${product.item}`;
+      addLog(`Bought ${description}`, `−${total} coins`);
       el.buyInput.value = "1";
       if (Number(el.contractInput.value) === 0) el.contractInput.value = String(maxContract());
       render();
-      showToast(`Bought ${quantityWithUnit(quantity, currentLevel().unit)} for ${total} coins.`);
+      showToast(`Bought ${quantityWithUnit(quantity, product.unit)} for ${total} coins.`);
     }
 
     function sell() {
       const quantity = positiveInteger(el.sellInput);
-      const reserved = Number(el.contractInput.value) || 0;
-      const available = state.stock - reserved;
+      const product = currentProduct();
+      const available = maxSell();
       if (quantity < 1 || quantity > available) {
-        showToast(`Only ${Math.max(0, available)} ${currentLevel().unit} are available to sell.`);
+        showToast(`Only ${Math.max(0, available)} ${product.unit} are available to sell.`);
         return;
       }
       const unitPrice = prices().sell;
       const total = quantity * unitPrice;
-      const costs = consumeInventory(quantity);
+      const costs = consumeInventory(quantity, product);
       const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += total;
       if (isBakingDay()) {
@@ -357,25 +399,26 @@
       }
       const buyer = isBakingDay() ? currentLevel().place : "the bazaar";
       addLog(
-        `Sold ${quantityWithUnit(quantity, currentLevel().unit)} to ${buyer} · profit per sack: ${unitProfitDescription(costs, unitPrice, currentLevel().unit)}`,
+        `Sold ${quantityWithUnit(quantity, product.unit)} to ${buyer} · profit ${unitProfitDescription(costs, unitPrice, product.unit)}`,
         `${formatSignedCoins(total)} coins · ${formatSignedCoins(profit)} profit`
       );
       el.sellInput.value = "1";
       el.contractInput.max = String(maxContract());
       render();
-      showToast(`Sold ${quantityWithUnit(quantity, currentLevel().unit)} for ${total} coins.`);
+      showToast(`Sold ${quantityWithUnit(quantity, product.unit)} for ${total} coins.`);
     }
 
     function settleDelivery(quantity, unitPrice) {
       if (!quantity) return;
       const level = currentLevel();
+      const product = currentProduct();
       const payout = quantity * unitPrice;
-      const costs = consumeInventory(quantity);
+      const costs = consumeInventory(quantity, product);
       const profit = payout - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += payout;
       state.delivered += quantity;
       addLog(
-        `${level.place} received ${quantityWithUnit(quantity, level.unit)} · profit per sack: ${unitProfitDescription(costs, unitPrice, level.unit)}`,
+        `${level.place} received ${quantityWithUnit(quantity, product.unit)} · profit ${unitProfitDescription(costs, unitPrice, product.unit)}`,
         `${formatSignedCoins(payout)} coins · ${formatSignedCoins(profit)} profit`
       );
     }
@@ -448,7 +491,7 @@
       if (state.locked) return;
       state.pendingDelivery = Math.max(0, Math.min(
         currentLevel().order,
-        state.stock,
+        currentProductStock(),
         Math.floor(Number(el.contractInput.value) || 0)
       ));
       state.pendingPrice = prices().contract;

@@ -30,7 +30,7 @@
 
     <section class="stats" aria-label="Market status">
       <article class="stat"><div class="stat-icon" aria-hidden="true">🪙</div><div><p class="stat-label">Your coins</p><p class="stat-value" id="cash-value">40 <span class="stat-unit">coins</span></p></div></article>
-      <article class="stat"><div class="stat-icon" aria-hidden="true">🌾</div><div><p class="stat-label">Warehouse</p><p class="stat-value"><span id="stock-value">0</span><span class="stat-unit"> / <span id="capacity-value">12</span> <span id="stock-unit">sacks</span></span></p></div></article>
+      <article class="stat"><div class="stat-icon" id="warehouse-icon" aria-hidden="true">🌾</div><div><p class="stat-label">Warehouse</p><p class="stat-value"><span id="stock-value">0</span><span class="stat-unit"> / <span id="capacity-value">12</span> <span id="stock-unit">sacks</span></span></p></div></article>
       <article class="stat"><div class="stat-icon" aria-hidden="true">📦</div><div><p class="stat-label">Delivered</p><p class="stat-value"><span id="delivered-value">0</span><span class="stat-unit"> / <span id="delivery-goal-value">30</span> <span id="delivery-unit">sacks</span></span></p></div></article>
       <article class="stat"><div class="stat-icon" aria-hidden="true">📅</div><div><p class="stat-label">Market day</p><p class="stat-value"><span id="day-value">1</span><span class="stat-unit"> / 6</span></p></div></article>
     </section>
@@ -92,8 +92,8 @@
         </div>
         <div class="goal-block">
           <div class="goal-head"><strong id="goal-title">Village market goal</strong><span id="goal-cash-label">90 coins</span></div>
-          <div class="progress" role="progressbar" aria-label="Customer deliveries" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="progress-fill" id="goal-progress"></div></div>
-          <p class="goal-hint" id="goal-hint">Deliver 30 sacks to the bakery and finish with at least 90 coins to unlock the next market.</p>
+          <div class="progress" role="progressbar" aria-label="Customer deliveries" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div class="progress-fill" id="goal-progress"></div></div>
+          <p class="goal-hint" id="goal-hint">Deliver 24 sacks to the bakery and finish with at least 90 coins to unlock the next market.</p>
         </div>
       </aside>
     </div>
