@@ -36,7 +36,7 @@
         intro: "A high mountain pass brings traders and their goods together. Read the market, manage your warehouse, and supply local buyers to make a name among the region's traders.",
         events: [
           ["🪵", "Valley depot", "Timber is discounted at the valley depot today. The Summit posts tomorrow's buying price at 13 coins per board, up to 4 boards. Calculate your margin before loading for the climb.", -2, 0, 0],
-          ["🌼", "Blossom bounty", "A bumper harvest means orchard apples are cheaper today.", -1, 0, 0],
+          ["🏗️", "Summit scaffolds", "Builders buy up to 4 boards at 13 coins each. Summit miners offer discounted iron for the Valley Smiths' order tomorrow.", -2, 0, 0],
           ["🧺", "The village picnic", "Picnickers are buying extra fruit at the bazaar.", 0, 1, 0],
           ["🌬️", "A brisk hilltop wind", "The harvest is harder to bring down the hill, lifting the buying price.", 1, 0, 0],
           ["🍹", "Cider-making season", "The cider house needs extra apples and raises its offer.", 0, 0, 1],
@@ -142,15 +142,20 @@
     function isHarborFleetOrderDay() { return state.level === 1 && state.day === 5; }
     function isHarborDepartureDay() { return state.level === 1 && state.day === 6; }
     function isMountainDepotDay() { return state.level === 2 && state.day === 1; }
+    function isMountainScaffoldsDay() { return state.level === 2 && state.day === 2; }
     function currentOrderBuyer() {
       return isFairPrepDay() || isVillageFairDay()
         ? "Food vendors"
         : isHarborFleetOrderDay() ? harborFishOrder.buyer
-          : isHarborDepartureDay() ? "Departing ships" : currentLevel().place;
+          : isHarborDepartureDay() ? "Departing ships"
+            : isMountainScaffoldsDay() ? "Valley Smiths" : currentLevel().place;
     }
     function currentProduct() {
       if (isHarborSupperDay()) {
         return { ...currentLevel(), item: "boards", unit: "boards", emoji: "🪵", buy: 3, sell: 0, contract: 0, place: "Sawmill" };
+      }
+      if (isMountainScaffoldsDay()) {
+        return { ...currentLevel(), item: "iron", unit: "bars", emoji: "🔩", buy: 8, sell: 10, contract: 13, place: "Valley Smiths" };
       }
       if (isTimberDay()) {
         return { ...currentLevel(), item: "boards", unit: "boards", emoji: "🪵", buy: 4, sell: 0, contract: 0, place: "Carpenter" };
@@ -160,6 +165,9 @@
     function currentSellProduct() {
       if (isHarborDepartureDay()) {
         return { ...currentLevel(), sell: harborFishOrder.price, place: harborFishOrder.buyer };
+      }
+      if (isMountainScaffoldsDay()) {
+        return { ...currentLevel(), sell: 13, place: "Builders" };
       }
       if (isHarborSupperDay()) {
         return { ...currentLevel(), sell: currentLevel().sell, place: currentLevel().place };
@@ -227,7 +235,7 @@
       const reserved = product.item === currentProduct().item ? (Number(el.contractInput.value) || 0) : 0;
       const available = Math.max(0, currentProductStock(product) - reserved);
       if (isTimberDay()) return 0;
-      return isBakingDay() || isStallRepairDay() || isFairPrepDay() || isVillageFairDay() || isHarborSupperDay() || isPierRepairsDay() || isHarborDepartureDay()
+      return isBakingDay() || isStallRepairDay() || isFairPrepDay() || isVillageFairDay() || isHarborSupperDay() || isPierRepairsDay() || isHarborDepartureDay() || isMountainScaffoldsDay()
         ? Math.min(available, state.buyerDemandRemaining)
         : available;
     }
@@ -308,6 +316,7 @@
       const harborStormDay = isHarborStormDay();
       const harborFleetOrderDay = isHarborFleetOrderDay();
       const harborDepartureDay = isHarborDepartureDay();
+      const mountainScaffoldsDay = isMountainScaffoldsDay();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
       const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
@@ -330,6 +339,8 @@
       el.phase.textContent = `PHASE ${state.level * 6 + state.day} OF 30`;
       el.marketSubtitle.textContent = harborSupperDay
         ? `🐟 Fish & timber market · Day ${state.day}`
+        : mountainScaffoldsDay
+        ? "🪵 Timber & iron market · Summit scaffolds"
         : harborFleetOrderDay
         ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : harborDepartureDay
@@ -351,17 +362,18 @@
         : villageFairDay
         ? "— <small>final sales only</small>"
         : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
-      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : harborDepartureDay ? "Fish ship pays today" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : "Customer order pays";
+      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : harborDepartureDay ? "Fish ship pays today" : mountainScaffoldsDay ? "Builders pay today" : "Bazaar buys from you";
+      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : harborDepartureDay ? "Grain ship pays today" : isMountainDepotDay() ? "Summit pays tomorrow" : mountainScaffoldsDay ? "Valley Smiths pay tomorrow" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
         ? "Sawmill sells to you"
         : isMountainDepotDay() ? "Valley depot sells to you"
+        : mountainScaffoldsDay ? "Summit miners sell to you"
         : harborStormDay ? "Limited storm fish supply"
           : state.level === 0 ? "Farmers sell to you"
             : state.level === 1 ? "Fishing boats sell to you" : "Suppliers sell to you";
       el.buyHeading.textContent = harborStormDay
         ? "Buy fish from limited storm stocks"
-        : `Buy ${product.item} from ${timberDay || harborSupperDay ? "the sawmill" : isMountainDepotDay() ? "the valley depot" : state.level === 1 ? "fishing boats" : "suppliers"}`;
+        : `Buy ${product.item} from ${timberDay || harborSupperDay ? "the sawmill" : isMountainDepotDay() ? "the valley depot" : mountainScaffoldsDay ? "the summit miners" : state.level === 1 ? "fishing boats" : "suppliers"}`;
       el.buyButton.textContent = `Buy ${product.item}`;
       el.buyInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to buy`;
       el.buyUnit.textContent = product.unit;
@@ -397,6 +409,7 @@
       el.sellHeading.textContent = timberDay
         ? "Hold boards for the fair"
         : bakingDay ? `Sell ${sellProduct.item} to the bakery`
+          : mountainScaffoldsDay ? "Sell timber to the builders"
           : stallRepairDay || fairPrepDay ? "Sell boards to the carpenter"
             : villageFairDay ? "Sell grain to food vendors"
             : harborSupperDay ? "Sell fish to the Harbor Inn"
@@ -405,6 +418,7 @@
             : `Sell ${sellProduct.item} at the bazaar`;
       el.sellButton.textContent = bakingDay
         ? "Sell to bakery"
+        : mountainScaffoldsDay ? "Sell to builders"
         : stallRepairDay || fairPrepDay ? "Sell boards"
           : villageFairDay ? "Sell to food vendors"
             : harborSupperDay ? "Sell to Harbor Inn"
@@ -425,10 +439,11 @@
         p.sell,
         sellProduct.unit
       ) || "—"}`;
-      el.buyerDemand.hidden = !bakingDay && !stallRepairDay && !fairPrepDay && !villageFairDay && !harborSupperDay && !pierRepairsDay && !harborDepartureDay;
-      el.buyerDemand.textContent = `${stallRepairDay || fairPrepDay ? "Carpenter" : villageFairDay ? "Food vendor" : harborSupperDay ? "Harbor Inn" : pierRepairsDay ? "Dock crew" : harborDepartureDay ? "Fish ship" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
+      el.buyerDemand.hidden = !bakingDay && !stallRepairDay && !fairPrepDay && !villageFairDay && !harborSupperDay && !pierRepairsDay && !harborDepartureDay && !mountainScaffoldsDay;
+      el.buyerDemand.textContent = `${stallRepairDay || fairPrepDay ? "Carpenter" : villageFairDay ? "Food vendor" : harborSupperDay ? "Harbor Inn" : pierRepairsDay ? "Dock crew" : harborDepartureDay ? "Fish ship" : mountainScaffoldsDay ? "Builders" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
       el.orderKicker.textContent = timberDay
         ? "Fair preparations"
+        : mountainScaffoldsDay ? "Tomorrow's Valley Smiths order"
         : harborFleetOrderDay ? "Tomorrow's ship orders"
         : harborDepartureDay ? "Orders before the fleet sails"
         : harborSupperDay ? "Today's supper demand"
@@ -447,25 +462,30 @@
         : bakingDay || stallRepairDay || villageFairDay || harborSupperDay || pierRepairsDay || harborDepartureDay
           ? p.sell
           : p.contract;
-      el.orderUnit.textContent = fairPrepDay ? product.unit : sellProduct.unit;
-      el.orderUnitRate.textContent = (fairPrepDay ? product.unit : sellProduct.unit).replace(/s$/, "");
-      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : "🥖";
+      el.orderUnit.textContent = fairPrepDay || mountainScaffoldsDay ? product.unit : sellProduct.unit;
+      el.orderUnitRate.textContent = (fairPrepDay || mountainScaffoldsDay ? product.unit : sellProduct.unit).replace(/s$/, "");
+      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay ? "🔨" : "🥖";
       el.placeName.textContent = timberDay
         ? "Upcoming market fair"
         : stallRepairDay ? "Stall repairs"
+          : mountainScaffoldsDay ? "Valley Smiths"
           : pierRepairsDay ? "Dock crews"
           : harborFleetOrderDay || harborDepartureDay ? "Departing ships"
           : villageFairDay ? "Food vendors"
           : fairPrepDay ? "Food vendors"
             : level.place;
       el.contractWrap.hidden = bakingDay || timberDay || villageFairDay || harborSupperDay || harborFleetOrderDay || harborDepartureDay;
-      el.contractLabel.textContent = stallRepairDay
+      el.contractLabel.textContent = mountainScaffoldsDay
+        ? "Reserve iron for the Valley Smiths"
+        : stallRepairDay
         ? "Reserve grain for second delivery"
         : fairPrepDay ? "Fill tomorrow's grain order"
           : "Fill the customer order";
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
-      el.place.textContent = timberDay
+      el.place.textContent = mountainScaffoldsDay
+        ? `The Valley Smiths need up to ${level.order} iron bars tomorrow at ${p.contract} coins each. Summit miners sell discounted iron today; reserve bars for delivery. Builders buy timber today at ${p.sell} coins per board.`
+        : timberDay
         ? "The carpenter is measuring stalls for the upcoming market fair. Store discounted boards now; the buyer's price and demand will be posted in the next phase."
         : bakingDay
         ? `The bakery pays ${p.sell} coins per sack for up to 6 sacks today. Sell directly from your warehouse to fill its remaining demand.`
@@ -486,7 +506,11 @@
         : villageFairDay
         ? `Food vendors buy grain at the advertised price of ${p.sell} coins per sack. Make your final sales and check whether you meet the ${level.cashGoal}-coin goal.`
         : `${level.place} needs ${product.item} for its morning trade. Choose how many ${product.unit} from your warehouse to promise.`;
-      el.contractNote.textContent = stallRepairDay
+      el.contractNote.textContent = mountainScaffoldsDay
+        ? contractQty > 0
+          ? `${quantityWithUnit(contractQty, product.unit)} reserved for the Valley Smiths tomorrow.`
+          : `Buy discounted iron and reserve up to ${level.order} bars for the Valley Smiths tomorrow.`
+        : stallRepairDay
         ? contractQty > 0
           ? `${quantityWithUnit(contractQty, product.unit)} reserved for the bakery's second delivery tomorrow.`
           : `Buy grain and reserve up to ${level.order} sacks for the bakery's second delivery tomorrow.`
@@ -626,10 +650,10 @@
       const costs = consumeInventory(quantity, product);
       const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += total;
-      if (isBakingDay() || isStallRepairDay() || isFairPrepDay() || isVillageFairDay() || isHarborSupperDay() || isPierRepairsDay() || isHarborDepartureDay()) {
+      if (isBakingDay() || isStallRepairDay() || isFairPrepDay() || isVillageFairDay() || isHarborSupperDay() || isPierRepairsDay() || isHarborDepartureDay() || isMountainScaffoldsDay()) {
         state.buyerDemandRemaining -= quantity;
       }
-      if (isBakingDay() || isVillageFairDay() || isHarborSupperDay() || isHarborDepartureDay()) {
+      if (isBakingDay() || isVillageFairDay() || isHarborSupperDay() || isHarborDepartureDay() || isMountainScaffoldsDay()) {
         state.delivered += quantity;
       }
       const buyer = isBakingDay()
@@ -638,6 +662,7 @@
           : isVillageFairDay() ? "the food vendors"
             : isHarborSupperDay() ? currentLevel().place
             : isPierRepairsDay() ? "the dock crews"
+              : isMountainScaffoldsDay() ? "the builders"
           : isHarborDepartureDay() ? harborFishOrder.buyer.toLowerCase()
             : "the bazaar";
       addLog(
@@ -679,7 +704,7 @@
       const costs = consumeInventory(quantity, deliveryProduct);
       const profit = payout - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += payout;
-      state.delivered += quantity;
+      if (deliveryProduct.item === level.item) state.delivered += quantity;
       addLog(
         `${buyerName || level.place} received ${quantityWithUnit(quantity, deliveryProduct.unit)} · profit ${unitProfitDescription(costs, unitPrice, deliveryProduct.unit)}`,
         `${formatSignedCoins(payout)} coins · ${formatSignedCoins(profit)} profit`
@@ -778,6 +803,8 @@
       } else if (isHarborSupperDay()) {
         state.buyerDemandRemaining = Math.max(0, currentLevel().order - state.pendingDelivery);
       } else if (isPierRepairsDay()) {
+        state.buyerDemandRemaining = 4;
+      } else if (isMountainScaffoldsDay()) {
         state.buyerDemandRemaining = 4;
       } else if (isHarborDepartureDay()) {
         state.buyerDemandRemaining = harborFishOrder.quantity;
