@@ -11,7 +11,7 @@
           ["🥖", "Baking day", "The bakery pays 7 coins per sack for up to 6 sacks. Sell grain to the bakery and watch its remaining demand.", 0, 2, 0],
           ["🪵", "Timber delivery", "The sawmill offers discounted boards for 3 coins each. A carpenter measures the stalls for the upcoming market fair; keep boards in your warehouse for the next phase.", -1, 0, 0],
           ["🛠️", "Stall repairs", "The carpenter pays 6 coins per board for up to 4 boards. Farmers bring a second grain delivery; buy grain and reserve sacks for the bakery's next order.", 0, 0, 0],
-          ["🌧️", "Rain slows the carts", "Fewer farmers make it to market today, nudging the buying price up by one coin.", 1, 0, 0],
+          ["🎪", "Fair preparations", "Food vendors publish tomorrow's grain order for up to 6 sacks. Carpenters still need 2 boards today at 6 coins each, making room in your warehouse worthwhile.", 0, 0, 0],
           ["🎪", "Harvest fair", "The fair brings a hungry crowd. Bazaar and bakery buyers both pay an extra coin today.", 0, 1, 1]
         ]
       },
@@ -75,7 +75,7 @@
 
     const state = {
       level: 0, day: 1, cash: 40, stock: 0, delivered: 0, completedLevels: [],
-      pendingDelivery: 0, pendingPrice: 0, buyerDemandRemaining: 6,
+      pendingDelivery: 0, pendingPrice: 0, pendingPlace: "", buyerDemandRemaining: 6,
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -116,6 +116,10 @@
     function isBakingDay() { return state.level === 0 && state.day === 2; }
     function isTimberDay() { return state.level === 0 && state.day === 3; }
     function isStallRepairDay() { return state.level === 0 && state.day === 4; }
+    function isFairPrepDay() { return state.level === 0 && state.day === 5; }
+    function currentOrderBuyer() {
+      return isFairPrepDay() ? "Food vendors" : currentLevel().place;
+    }
     function currentProduct() {
       if (isTimberDay()) {
         return { ...currentLevel(), item: "boards", unit: "boards", emoji: "🪵", buy: 4, sell: 0, contract: 0, place: "Carpenter" };
@@ -123,7 +127,7 @@
       return currentLevel();
     }
     function currentSellProduct() {
-      if (isStallRepairDay()) {
+      if (isStallRepairDay() || isFairPrepDay()) {
         return { item: "boards", unit: "boards", emoji: "🪵", sell: 6, place: "Carpenter" };
       }
       return currentProduct();
@@ -147,7 +151,7 @@
       const sellProduct = currentSellProduct();
       return {
         buy: Math.max(1, buyProduct.buy + event[3]),
-        sell: isTimberDay() ? 0 : isStallRepairDay() ? sellProduct.sell : Math.max(1, sellProduct.sell + event[4]),
+        sell: isTimberDay() ? 0 : isStallRepairDay() || isFairPrepDay() ? sellProduct.sell : Math.max(1, sellProduct.sell + event[4]),
         contract: isTimberDay() ? 0 : Math.max(1, buyProduct.contract + event[5])
       };
     }
@@ -168,7 +172,7 @@
       const reserved = product.item === currentProduct().item ? (Number(el.contractInput.value) || 0) : 0;
       const available = Math.max(0, currentProductStock(product) - reserved);
       if (isTimberDay()) return 0;
-      return isBakingDay() || isStallRepairDay()
+      return isBakingDay() || isStallRepairDay() || isFairPrepDay()
         ? Math.min(available, state.buyerDemandRemaining)
         : available;
     }
@@ -233,6 +237,7 @@
       const bakingDay = isBakingDay();
       const timberDay = isTimberDay();
       const stallRepairDay = isStallRepairDay();
+      const fairPrepDay = isFairPrepDay();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
       const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
@@ -263,8 +268,8 @@
       el.contractPrice.innerHTML = timberDay
         ? "— <small>not posted</small>"
         : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
-      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay ? "Carpenter pays" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : "Customer order pays";
+      el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : "Bazaar buys from you";
+      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : "Customer order pays";
       el.supplierLabel.textContent = timberDay ? "Sawmill sells to you" : state.level === 0 ? "Farmers sell to you" : "Suppliers sell to you";
       el.buyHeading.textContent = `Buy ${product.item} from ${timberDay ? "the sawmill" : "suppliers"}`;
       el.buyButton.textContent = `Buy ${product.item}`;
@@ -274,7 +279,7 @@
       el.sellHeading.textContent = timberDay
         ? "Hold boards for the fair"
         : bakingDay ? `Sell ${sellProduct.item} to the bakery`
-          : stallRepairDay ? "Sell boards to the carpenter"
+          : stallRepairDay || fairPrepDay ? "Sell boards to the carpenter"
             : `Sell ${sellProduct.item} at the bazaar`;
       el.sellButton.textContent = bakingDay
         ? "Sell to bakery"
@@ -294,16 +299,30 @@
         p.sell,
         sellProduct.unit
       ) || "—"}`;
-      el.buyerDemand.hidden = !bakingDay && !stallRepairDay;
-      el.buyerDemand.textContent = `${stallRepairDay ? "Carpenter" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
-      el.orderKicker.textContent = timberDay ? "Fair preparations" : bakingDay || stallRepairDay ? "Today's buyer demand" : "Tomorrow's order";
-      el.orderQuantity.textContent = timberDay ? "—" : bakingDay || stallRepairDay ? state.buyerDemandRemaining : level.order;
-      el.orderRate.textContent = timberDay ? "—" : bakingDay || stallRepairDay ? p.sell : p.contract;
-      el.orderUnit.textContent = sellProduct.unit;
-      el.orderUnitRate.textContent = sellProduct.unit.replace(/s$/, "");
-      el.placeName.textContent = timberDay ? "Upcoming market fair" : stallRepairDay ? "Stall repairs" : level.place;
+      el.buyerDemand.hidden = !bakingDay && !stallRepairDay && !fairPrepDay;
+      el.buyerDemand.textContent = `${stallRepairDay || fairPrepDay ? "Carpenter" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
+      el.orderKicker.textContent = timberDay
+        ? "Fair preparations"
+        : fairPrepDay ? "Tomorrow's grain order"
+          : bakingDay || stallRepairDay ? "Today's buyer demand"
+            : "Tomorrow's order";
+      el.orderQuantity.textContent = timberDay
+        ? "—"
+        : bakingDay || stallRepairDay ? state.buyerDemandRemaining : level.order;
+      el.orderRate.textContent = timberDay
+        ? "—"
+        : bakingDay || stallRepairDay ? p.sell : p.contract;
+      el.orderUnit.textContent = fairPrepDay ? product.unit : sellProduct.unit;
+      el.orderUnitRate.textContent = (fairPrepDay ? product.unit : sellProduct.unit).replace(/s$/, "");
+      el.placeName.textContent = timberDay
+        ? "Upcoming market fair"
+        : stallRepairDay ? "Stall repairs"
+          : fairPrepDay ? "Food vendors"
+            : level.place;
       el.contractWrap.hidden = bakingDay || timberDay;
-      el.contractLabel.textContent = stallRepairDay ? "Reserve grain for second delivery" : "Fill the customer order";
+      el.contractLabel.textContent = stallRepairDay
+        ? "Reserve grain for second delivery"
+        : fairPrepDay ? "Fill tomorrow's grain order" : "Fill the customer order";
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
       el.place.textContent = timberDay
@@ -312,11 +331,17 @@
         ? `The bakery pays ${p.sell} coins per sack for up to 6 sacks today. Sell directly from your warehouse to fill its remaining demand.`
         : stallRepairDay
         ? `The carpenter pays ${p.sell} coins per board for up to 4 boards. ${level.place} also has a second grain order for tomorrow.`
+        : fairPrepDay
+        ? `Food vendors will buy up to ${level.order} sacks of grain tomorrow at ${p.contract} coins per sack. Carpenters still need up to 2 boards today at ${p.sell} coins each.`
         : `${level.place} needs ${product.item} for its morning trade. Choose how many ${product.unit} from your warehouse to promise.`;
       el.contractNote.textContent = stallRepairDay
         ? contractQty > 0
           ? `${quantityWithUnit(contractQty, product.unit)} reserved for the bakery's second delivery tomorrow.`
           : `Buy grain and reserve up to ${level.order} sacks for the bakery's second delivery tomorrow.`
+        : fairPrepDay
+        ? contractQty > 0
+          ? `${quantityWithUnit(contractQty, product.unit)} reserved for the food vendors tomorrow.`
+          : `Buy grain, then choose how many sacks to reserve for the food vendors tomorrow.`
         : maxCommit > 0
         ? `${quantityWithUnit(contractQty, product.unit)} reserved for tomorrow. Unreserved ${product.item} can still be sold at the bazaar.`
         : `Buy ${product.item} first, then choose how many ${product.unit} to reserve for tomorrow's order.`;
@@ -420,7 +445,7 @@
       const costs = consumeInventory(quantity, product);
       const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += total;
-      if (isBakingDay() || isStallRepairDay()) {
+      if (isBakingDay() || isStallRepairDay() || isFairPrepDay()) {
         state.buyerDemandRemaining -= quantity;
       }
       if (isBakingDay()) {
@@ -428,7 +453,7 @@
       }
       const buyer = isBakingDay()
         ? currentLevel().place
-        : isStallRepairDay() ? "the carpenter" : "the bazaar";
+        : isStallRepairDay() || isFairPrepDay() ? "the carpenter" : "the bazaar";
       addLog(
         `Sold ${quantityWithUnit(quantity, product.unit)} to ${buyer} · profit ${unitProfitDescription(costs, unitPrice, product.unit)}`,
         `${formatSignedCoins(total)} coins · ${formatSignedCoins(profit)} profit`
@@ -439,7 +464,7 @@
       showToast(`Sold ${quantityWithUnit(quantity, product.unit)} for ${total} coins.`);
     }
 
-    function settleDelivery(quantity, unitPrice) {
+    function settleDelivery(quantity, unitPrice, buyerName) {
       if (!quantity) return;
       const level = currentLevel();
       const product = currentProduct();
@@ -449,7 +474,7 @@
       state.cash += payout;
       state.delivered += quantity;
       addLog(
-        `${level.place} received ${quantityWithUnit(quantity, product.unit)} · profit ${unitProfitDescription(costs, unitPrice, product.unit)}`,
+        `${buyerName || level.place} received ${quantityWithUnit(quantity, product.unit)} · profit ${unitProfitDescription(costs, unitPrice, product.unit)}`,
         `${formatSignedCoins(payout)} coins · ${formatSignedCoins(profit)} profit`
       );
     }
@@ -489,8 +514,9 @@
     function closeModal() { el.modal.classList.remove("open"); }
 
     function finishLevel() {
-      settleDelivery(state.pendingDelivery, state.pendingPrice);
+      settleDelivery(state.pendingDelivery, state.pendingPrice, state.pendingPlace);
       state.pendingDelivery = 0;
+      state.pendingPlace = "";
       const level = currentLevel();
       const enoughDeliveries = state.delivered >= level.deliveryGoal;
       const enoughCash = state.cash >= level.cashGoal;
@@ -526,19 +552,23 @@
         Math.floor(Number(el.contractInput.value) || 0)
       ));
       state.pendingPrice = prices().contract;
+      state.pendingPlace = currentOrderBuyer();
       if (state.day === 6) {
         finishLevel();
         return;
       }
       state.day += 1;
-      settleDelivery(state.pendingDelivery, state.pendingPrice);
+      settleDelivery(state.pendingDelivery, state.pendingPrice, state.pendingPlace);
       if (isBakingDay()) {
         state.buyerDemandRemaining = Math.max(0, currentLevel().order - state.pendingDelivery);
       } else if (isStallRepairDay()) {
         state.buyerDemandRemaining = 4;
+      } else if (isFairPrepDay()) {
+        state.buyerDemandRemaining = 2;
       }
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
+      state.pendingPlace = "";
       el.contractInput.value = "0";
       el.buyInput.value = "1";
       el.sellInput.value = "1";
@@ -555,6 +585,7 @@
       state.delivered = 0;
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
+      state.pendingPlace = "";
       state.buyerDemandRemaining = currentLevel().order;
       state.log = [];
       state.finished = false;
