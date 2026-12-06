@@ -53,7 +53,7 @@
           ["🧵", "Cloth auction", "Weavers discount dyed cloth, and grain is plentiful. Contract holders can secure their required goods early.", 0, 0, 0],
           ["🎭", "Stage expression", "A second stage pushes up timber prices. Festival builders buy up to 4 boards for 11 coins each; sell now for immediate profit or hold them for the Stage Crew tender due on Phase 24.", 0, 0, 0],
           ["🍽️", "Extra tables", "Festival inns buy up to 3 grain sacks for 6 coins each. The fishing fleet arrives tomorrow; banquet traders can wait for fish at 5 coins per crate.", 0, 0, 0],
-          ["🍲", "The oasis feast", "The inn is preparing a feast and will pay more for your spice delivery. Fresh fish arrives from the fleet at 5 coins per crate for the banquet tender.", 0, 0, 1],
+          ["📦", "Last deliveries", "The fishing fleet brings fresh fish and the final timber shipment arrives. Banquet fish costs 5 coins per crate; timber costs 8 coins per board. Check which tender goods you still need before tomorrow's deadline.", 0, 0, 1],
           ["🎉", "Caravanserai Festival Day", "Festival crowds raise spice demand: the bazaar pays 15 coins per pouch, and the Oasis Inn pays 19 per pouch for up to 3. Festival stalls sell pottery for 8 coins per piece and dyed cloth for 10; local buyers pay 13 for up to 4 pottery pieces and 16 for up to 3 cloth pieces.", 0, 1, 1]
         ]
       },
@@ -205,6 +205,10 @@
       caravanGrainSaleButton: byId("caravan-grain-sale-button"),
       caravanGrainSaleStock: byId("caravan-grain-sale-stock"),
       caravanGrainSaleProfit: byId("caravan-grain-sale-profit"),
+      caravanFinalSuppliesBox: byId("caravan-final-supplies-box"),
+      caravanFinalSuppliesNeeded: byId("caravan-final-supplies-needed"),
+      caravanFinalSuppliesCash: byId("caravan-final-supplies-cash"),
+      caravanFinalSuppliesSpace: byId("caravan-final-supplies-space"),
       orderIcon: byId("order-icon"),
       buyAfford: byId("buy-afford-note"), buyHeading: byId("buy-heading"), buyInputLabel: byId("buy-input-label"),
       buyUnit: byId("buy-unit"), sellHeading: byId("sell-heading"), sellInputLabel: byId("sell-input-label"),
@@ -261,6 +265,19 @@
       if (isCaravanClothAuctionDay() && good.id === "cloth") return 8;
       if (isCaravanFleetDay() && good.id === "fish") return 5;
       return good.buyPrice;
+    }
+    function caravanTenderShortfalls() {
+      const tender = currentCaravanTender();
+      if (!tender) return [];
+      return tender.goods
+        .map((requirement) => {
+          const good = caravanTenderGood(requirement.goodId);
+          const quantity = Math.max(0, requirement.quantity - currentProductStock(good));
+          return quantity > 0
+            ? { good, quantity, unitPrice: caravanTenderGoodBuyPrice(good) }
+            : null;
+        })
+        .filter(Boolean);
     }
     function mountainFareForNextMarket() {
       if (isMountainSmithMarketDay()) return mountainTravelCost;
@@ -521,6 +538,7 @@
       const caravanTenderPrepDay = isCaravanTenderPrepDay();
       const caravanStageExpressionDay = isCaravanStageExpressionDay();
       const caravanExtraTablesDay = isCaravanExtraTablesDay();
+      const caravanFleetDay = isCaravanFleetDay();
       const selectedCaravanTender = currentCaravanTender();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
@@ -675,6 +693,19 @@
       el.caravanGrainSaleProfit.textContent = grainSaleLimit > 0
         ? `Profit estimate: ${unitProfitDescription(previewCosts(grainSaleLimit, grainGood), 6, grainGood.unit)}`
         : "Profit estimate: —";
+      const finalTenderNeeds = caravanFleetDay ? caravanTenderShortfalls() : [];
+      const missingTenderSlots = finalTenderNeeds.reduce((total, entry) => total + entry.quantity, 0);
+      const missingTenderCost = finalTenderNeeds.reduce((total, entry) => total + entry.quantity * entry.unitPrice, 0);
+      const cashAfterTenderPurchase = state.cash - missingTenderCost;
+      const availableWarehouseSlots = currentLevel().capacity - state.stock;
+      el.caravanFinalSuppliesBox.hidden = !caravanFleetDay;
+      el.caravanFinalSuppliesNeeded.textContent = finalTenderNeeds.length
+        ? `Still needed: ${finalTenderNeeds.map((entry) => `${quantityWithUnit(entry.quantity, entry.good.unit)} of ${entry.good.displayName.toLowerCase()}`).join(" and ")}.`
+        : "You already hold every item required for your selected tender.";
+      el.caravanFinalSuppliesCash.textContent = cashAfterTenderPurchase >= 0
+        ? `Buying all missing goods costs ${missingTenderCost} coins; cash remaining: ${cashAfterTenderPurchase} coins.`
+        : `Buying all missing goods costs ${missingTenderCost} coins; projected balance: ${formatSignedCoins(cashAfterTenderPurchase)} coins (short ${Math.abs(cashAfterTenderPurchase)} coins).`;
+      el.caravanFinalSuppliesSpace.textContent = `Warehouse space needed: ${missingTenderSlots} slots; available: ${availableWarehouseSlots}.`;
       el.buyBox.hidden = harborDepartureDay || mountainSmithMarketDay || mountainFinalSaleDay;
       el.grainOrderSummary.hidden = !harborFleetOrderDay && !harborDepartureDay && !mountainFinalPrepDay && !mountainFinalSaleDay;
       el.grainOrderQuantity.textContent = harborDepartureDay || mountainFinalSaleDay
