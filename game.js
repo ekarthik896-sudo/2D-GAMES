@@ -63,7 +63,7 @@
         order: 3, deliveryGoal: 18, cashGoal: 300, winTitle: "Master of the markets!",
         intro: "Welcome to the capital, where every decision moves the exchange. Trade copper wisely and fulfill the royal foundry's orders to claim your title.",
         events: [
-          ["🏛️", "The exchange opens", "Copper arrives from the mines. The royal foundry needs a delivery tomorrow.", 0, 0, 0],
+          ["🚢", "Capital commission", "The capital orders 4 sacks of grain, 3 pieces of cloth, and 2 crates of fish for Phase 30. The commission payout is pending announcement. Start at the docks: grain is discounted there, and the capital cloth market is open. Travel between markets is free.", 0, 0, 0],
           ["⛏️", "A rich new vein", "Miners have brought more copper to the city, lowering today's price.", -1, 0, 0],
           ["🔔", "The city bells ring", "Busy workshops are buying more metal at the exchange.", 0, 1, 0],
           ["🚚", "A delayed shipment", "Fewer copper bars arrive, so today's buying price rises.", 1, 0, 0],
@@ -99,6 +99,29 @@
         buyLimitId: "festival-cloth-buy-limit", sellInputId: "festival-cloth-sell-input",
         sellButtonId: "festival-cloth-sell-button", sellLimitId: "festival-cloth-sell-limit",
         profitId: "festival-cloth-profit", demandId: "festival-cloth-demand"
+      }
+    ];
+    const capitalCommissionGoods = [
+      {
+        id: "grain", item: "grain", displayName: "grain", unit: "sacks",
+        quantity: 4, buyPrice: 3, market: "Docks", boxId: "capital-grain-box",
+        headingId: "capital-grain-heading", progressId: "capital-grain-progress",
+        inputId: "capital-grain-input", buttonId: "capital-grain-button",
+        limitId: "capital-grain-limit"
+      },
+      {
+        id: "cloth", item: "cloth", displayName: "cloth", unit: "pieces",
+        quantity: 3, buyPrice: 10, market: "Capital", boxId: "capital-cloth-box",
+        headingId: "capital-cloth-heading", progressId: "capital-cloth-progress",
+        inputId: "capital-cloth-input", buttonId: "capital-cloth-button",
+        limitId: "capital-cloth-limit"
+      },
+      {
+        id: "fish", item: "fish", displayName: "fish", unit: "crates",
+        quantity: 2, buyPrice: 7, market: "Docks", boxId: "capital-fish-box",
+        headingId: "capital-fish-heading", progressId: "capital-fish-progress",
+        inputId: "capital-fish-input", buttonId: "capital-fish-button",
+        limitId: "capital-fish-limit"
       }
     ];
     const caravanTenderGoods = [
@@ -148,6 +171,7 @@
       caravanTimberBuyerDemandRemaining: 0,
       caravanGrainBuyerDemandRemaining: 0,
       caravanTenderId: "", caravanTenderStatus: "offered", caravanTenderPayout: 0, caravanTenderMissing: [],
+      capitalCommissionStatus: "posted",
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -195,6 +219,14 @@
         box: byId(good.boxId), heading: byId(good.headingId), progress: byId(good.progressId),
         input: byId(good.inputId), button: byId(good.buttonId), limit: byId(good.limitId)
       })),
+      capitalCommissionGoods: capitalCommissionGoods.map((good) => ({
+        box: byId(good.boxId), heading: byId(good.headingId), progress: byId(good.progressId),
+        input: byId(good.inputId), button: byId(good.buttonId), limit: byId(good.limitId)
+      })),
+      capitalCommissionPanel: byId("capital-commission-panel"),
+      capitalCommissionStatus: byId("capital-commission-status"),
+      capitalCommissionSummary: byId("capital-commission-summary"),
+      standardOrderSummary: byId("standard-order-summary"),
       caravanTimberSaleBox: byId("caravan-timber-sale-box"),
       caravanTimberSaleInput: byId("caravan-timber-sale-quantity"),
       caravanTimberSaleButton: byId("caravan-timber-sale-button"),
@@ -254,6 +286,7 @@
     function isCaravanExtraTablesDay() { return state.level === 3 && state.day === 4; }
     function isCaravanFleetDay() { return state.level === 3 && state.day === 5; }
     function isCaravanFestivalDay() { return state.level === 3 && state.day === 6; }
+    function isCapitalCommissionLevel() { return state.level === 4; }
     function currentCaravanTender() {
       return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
     }
@@ -421,6 +454,14 @@
         requirement.quantity - currentProductStock(good)
       ));
     }
+    function maxCapitalCommissionGoodBuy(good) {
+      if (!isCapitalCommissionLevel()) return 0;
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / good.buyPrice),
+        currentLevel().capacity - state.stock,
+        good.quantity - currentProductStock(good)
+      ));
+    }
     function maxCaravanTimberSell() {
       if (!isCaravanStageExpressionDay() || state.caravanTenderId !== "stageCrew") return 0;
       return Math.max(0, Math.min(
@@ -579,6 +620,10 @@
         ? `🐪 Tender supplies · market day ${state.day}`
         : caravanFestivalDay
         ? "🎉 Opening night · local markets"
+        : isCapitalCommissionLevel() && state.day === 1
+        ? "🚢 Capital commission · Docks"
+        : isCapitalCommissionLevel()
+        ? `🏛️ Capital Exchange · Phase ${state.level * 6 + state.day}`
         : harborFleetOrderDay
         ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : harborDepartureDay
@@ -670,6 +715,24 @@
         controls.box.hidden = !caravanTenderPrepDay || !requirement;
         controls.heading.textContent = `Buy ${good.displayName} · ${caravanTenderGoodBuyPrice(good)} coins each`;
         controls.progress.textContent = `${currentProductStock(good)} / ${requirement ? requirement.quantity : 0} ${good.unit} held`;
+        controls.limit.textContent = `You can buy ${buyLimit}`;
+        controls.input.max = String(buyLimit);
+        controls.button.textContent = `Buy ${good.displayName}`;
+        controls.button.disabled = state.locked || buyLimit < 1;
+      });
+      el.capitalCommissionPanel.hidden = !isCapitalCommissionLevel();
+      el.capitalCommissionSummary.hidden = !isCapitalCommissionLevel();
+      el.standardOrderSummary.hidden = isCapitalCommissionLevel();
+      el.capitalCommissionStatus.textContent = state.capitalCommissionStatus === "posted"
+        ? "Payment pending announcement"
+        : state.capitalCommissionStatus;
+      el.capitalCommissionGoods.forEach((controls, index) => {
+        const good = capitalCommissionGoods[index];
+        const buyLimit = maxCapitalCommissionGoodBuy(good);
+        const held = currentProductStock(good);
+        controls.box.hidden = !isCapitalCommissionLevel();
+        controls.heading.textContent = `${good.market} market · ${good.buyPrice} coins per ${singularUnit(good.unit)}`;
+        controls.progress.textContent = `${held} / ${good.quantity} ${good.unit} held`;
         controls.limit.textContent = `You can buy ${buyLimit}`;
         controls.input.max = String(buyLimit);
         controls.button.textContent = `Buy ${good.displayName}`;
@@ -800,6 +863,7 @@
         ? "Fair preparations"
         : caravanTenderOfferDay ? "Festival tenders"
         : caravanFestivalDay ? "Opening night"
+        : isCapitalCommissionLevel() ? "Capital commission · due Phase 30"
         : mountainFinalPrepDay ? "Tomorrow's final orders"
         : mountainFinalSaleDay ? "Final orders before close"
         : mountainTollDay ? "Today's local trading opportunity"
@@ -826,7 +890,7 @@
           : p.contract;
       el.orderUnit.textContent = fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit;
       el.orderUnitRate.textContent = singularUnit(fairPrepDay || mountainScaffoldsDay || mountainFinalPrepDay ? product.unit : sellProduct.unit);
-      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : "🥖";
+      el.orderIcon.textContent = harborFleetOrderDay || harborDepartureDay ? "🚢" : mountainScaffoldsDay || mountainSmithMarketDay || mountainFinalPrepDay ? "⚒️" : mountainTollDay ? "🛒" : mountainFinalSaleDay ? "🏔️" : isCapitalCommissionLevel() ? "📜" : "🥖";
       el.placeName.textContent = timberDay
         ? "Upcoming market fair"
         : stallRepairDay ? "Stall repairs"
@@ -838,8 +902,12 @@
           : harborFleetOrderDay || harborDepartureDay ? "Departing ships"
           : villageFairDay ? "Food vendors"
           : fairPrepDay ? "Food vendors"
+            : isCapitalCommissionLevel() ? "Capital Exchange"
             : level.place;
-      el.contractWrap.hidden = bakingDay || timberDay || villageFairDay || harborSupperDay || harborFleetOrderDay || harborDepartureDay || mountainSmithMarketDay || mountainTollDay || mountainFinalPrepDay || mountainFinalSaleDay;
+      el.capitalCommissionSummary.textContent = isCapitalCommissionLevel()
+        ? "4 sacks of grain · 3 pieces of cloth · 2 crates of fish — payment pending announcement"
+        : "";
+      el.contractWrap.hidden = bakingDay || timberDay || villageFairDay || harborSupperDay || harborFleetOrderDay || harborDepartureDay || mountainSmithMarketDay || mountainTollDay || mountainFinalPrepDay || mountainFinalSaleDay || isCapitalCommissionLevel();
       el.contractLabel.textContent = mountainScaffoldsDay
         ? "Reserve iron for the Valley Smiths"
         : stallRepairDay
@@ -860,6 +928,8 @@
         ? `The Valley Smiths need up to ${level.order} iron bars tomorrow at ${p.contract} coins each. Summit miners sell discounted iron today; reserve bars for delivery. Builders buy timber today at ${p.sell} coins per board.`
         : timberDay
         ? "The carpenter is measuring stalls for the upcoming market fair. Store discounted boards now; the buyer's price and demand will be posted in the next phase."
+        : isCapitalCommissionLevel()
+        ? "The Capital Exchange requires all three listed goods by Phase 30. Its payment is not set yet; the commission terms will be updated when announced. Both the docks and capital markets are available without travel costs."
         : bakingDay
         ? `The bakery pays ${p.sell} coins per sack for up to 6 sacks today. Sell directly from your warehouse to fill its remaining demand.`
         : harborSupperDay
@@ -1076,6 +1146,28 @@
       controls.input.value = "1";
       render();
       showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName.toLowerCase()} for ${total} coins.`);
+    }
+
+    function buyCapitalCommissionGood(good, controls) {
+      const quantity = positiveInteger(controls.input);
+      const limit = maxCapitalCommissionGoodBuy(good);
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} ${good.unit} of ${good.displayName}.`);
+        return;
+      }
+      const total = quantity * good.buyPrice;
+      state.cash -= total;
+      state.stock += quantity;
+      state.inventoryLots.push({
+        quantity,
+        unitCost: good.buyPrice,
+        item: good.item,
+        unit: good.unit
+      });
+      addLog(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName} for the capital commission`, `−${total} coins`);
+      controls.input.value = "1";
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName} for ${total} coins.`);
     }
 
     function sellCaravanTimber() {
@@ -1470,6 +1562,7 @@
       state.caravanTenderStatus = "offered";
       state.caravanTenderPayout = 0;
       state.caravanTenderMissing = [];
+      state.capitalCommissionStatus = "posted";
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -1485,6 +1578,9 @@
         controls.sellInput.value = "1";
       });
       el.caravanTenderGoods.forEach((controls) => {
+        controls.input.value = "1";
+      });
+      el.capitalCommissionGoods.forEach((controls) => {
         controls.input.value = "1";
       });
       render();
@@ -1533,6 +1629,15 @@
       controls.button.addEventListener("click", () => buyCaravanTenderGood(good, controls));
       controls.input.addEventListener("input", () => {
         const limit = maxCaravanTenderGoodBuy(good);
+        if (Number(controls.input.value) > limit) controls.input.value = String(limit);
+        render();
+      });
+    });
+    el.capitalCommissionGoods.forEach((controls, index) => {
+      const good = capitalCommissionGoods[index];
+      controls.button.addEventListener("click", () => buyCapitalCommissionGood(good, controls));
+      controls.input.addEventListener("input", () => {
+        const limit = maxCapitalCommissionGoodBuy(good);
         if (Number(controls.input.value) > limit) controls.input.value = String(limit);
         render();
       });

@@ -124,6 +124,35 @@
             </div>
             <p class="tender-buy-note" id="tender-cloth-buy-limit">You can buy 4 pieces</p>
           </div>
+          <div class="trade-box" id="capital-commission-panel" hidden>
+            <div class="trade-heading"><strong>Capital commission · due Phase 30</strong><span id="capital-commission-status">Payment pending announcement</span></div>
+            <p class="tender-copy">Collect 4 sacks of grain, 3 pieces of cloth, and 2 crates of fish. The goods share your warehouse capacity; docks and capital markets are both available without travel costs.</p>
+          </div>
+          <div class="trade-box" id="capital-grain-box" hidden>
+            <div class="trade-heading"><strong id="capital-grain-heading">Docks market · grain</strong><span id="capital-grain-progress">0 / 4 sacks held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Sacks of grain to buy for the capital commission</span><input id="capital-grain-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>sacks</small></label>
+              <button class="button button-primary" id="capital-grain-button" type="button">Buy grain</button>
+            </div>
+            <p class="tender-buy-note" id="capital-grain-limit">You can buy 4</p>
+          </div>
+          <div class="trade-box" id="capital-cloth-box" hidden>
+            <div class="trade-heading"><strong id="capital-cloth-heading">Capital market · cloth</strong><span id="capital-cloth-progress">0 / 3 pieces held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Pieces of cloth to buy for the capital commission</span><input id="capital-cloth-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>pieces</small></label>
+              <button class="button button-primary" id="capital-cloth-button" type="button">Buy cloth</button>
+            </div>
+            <p class="tender-buy-note" id="capital-cloth-limit">You can buy 3</p>
+          </div>
+          <div class="trade-box" id="capital-fish-box" hidden>
+            <div class="trade-heading"><strong id="capital-fish-heading">Docks market · fish</strong><span id="capital-fish-progress">0 / 2 crates held</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Crates of fish to buy for the capital commission</span><input id="capital-fish-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>crates</small></label>
+              <button class="button button-primary" id="capital-fish-button" type="button">Buy fish</button>
+            </div>
+            <p class="tender-buy-note" id="capital-fish-limit">You can buy 2</p>
+          </div>
+
           <div class="trade-box" id="caravan-timber-sale-box" hidden>
             <div class="trade-heading"><strong>Festival builders pay 11 coins per board</strong><span id="caravan-timber-sale-stock">0 available</span></div>
             <div class="trade-controls">
@@ -217,7 +246,8 @@
           <div class="order-top"><p class="order-kicker" id="order-kicker">Tomorrow's order</p><span class="order-icon" id="order-icon" aria-hidden="true">🥖</span></div>
           <h2 id="place-name">Village bakery</h2>
           <p class="order-copy" id="order-copy">The bakery needs grain for its morning bake. Choose how many sacks from your warehouse to promise.</p>
-          <div class="order-number"><strong><span id="order-quantity">5</span> <span id="order-unit">sacks</span></strong><span>at <span id="order-rate">6</span> coins per <span id="order-unit-rate">sack</span></span></div>
+          <div class="order-number" id="standard-order-summary"><strong><span id="order-quantity">5</span> <span id="order-unit">sacks</span></strong><span>at <span id="order-rate">6</span> coins per <span id="order-unit-rate">sack</span></span></div>
+          <div class="order-number" id="capital-commission-summary" hidden>4 sacks of grain · 3 pieces of cloth · 2 crates of fish — payment pending announcement</div>
           <div class="order-number" id="grain-order-summary" hidden><strong><span id="grain-order-quantity">6</span> <span id="grain-order-unit">sacks</span></strong><span>at <span id="grain-order-rate">7</span> coins per sack</span></div>
         </div>
         <div class="contract-input-wrap" id="contract-input-wrap">
