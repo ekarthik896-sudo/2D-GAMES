@@ -64,7 +64,7 @@
         intro: "Welcome to the capital, where every decision moves the exchange. Trade copper wisely and fulfill the royal foundry's orders to claim your title.",
         events: [
           ["🚢", "Capital commission", "The capital orders 4 sacks of grain, 3 pieces of cloth, and 2 crates of fish for Phase 30. The commission payout is pending announcement. Start at the docks: grain is discounted there, and the capital cloth market is open. Travel between markets is free.", 0, 0, 0],
-          ["⛏️", "A rich new vein", "Miners have brought more copper to the city, lowering today's price.", -1, 0, 0],
+          ["🚚", "Merchant convoy", "A convoy discounts cloth to 8 coins per piece for this phase only. Capital bakers pay 15 coins per grain sack for up to 10 sacks, so sell carefully if you have grain saved for the Phase 30 commission.", 0, 0, 0],
           ["🔔", "The city bells ring", "Busy workshops are buying more metal at the exchange.", 0, 1, 0],
           ["🚚", "A delayed shipment", "Fewer copper bars arrive, so today's buying price rises.", 1, 0, 0],
           ["👑", "Royal commission", "The foundry has an urgent commission and improves its offer.", 0, 0, 1],
@@ -124,6 +124,9 @@
         limitId: "capital-fish-limit"
       }
     ];
+    const capitalConvoyClothPrice = 8;
+    const capitalBakerGrainPrice = 15;
+    const capitalBakerGrainDemand = 10;
     const caravanTenderGoods = [
       {
         id: "grain", item: "grain", displayName: "Grain", unit: "sacks",
@@ -172,6 +175,7 @@
       caravanGrainBuyerDemandRemaining: 0,
       caravanTenderId: "", caravanTenderStatus: "offered", caravanTenderPayout: 0, caravanTenderMissing: [],
       capitalCommissionStatus: "posted",
+      capitalGrainBuyerDemandRemaining: 0,
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -227,6 +231,11 @@
       capitalCommissionStatus: byId("capital-commission-status"),
       capitalCommissionSummary: byId("capital-commission-summary"),
       standardOrderSummary: byId("standard-order-summary"),
+      capitalGrainSaleBox: byId("capital-grain-sale-box"),
+      capitalGrainSaleInput: byId("capital-grain-sale-input"),
+      capitalGrainSaleButton: byId("capital-grain-sale-button"),
+      capitalGrainSaleStock: byId("capital-grain-sale-stock"),
+      capitalGrainSaleProfit: byId("capital-grain-sale-profit"),
       caravanTimberSaleBox: byId("caravan-timber-sale-box"),
       caravanTimberSaleInput: byId("caravan-timber-sale-quantity"),
       caravanTimberSaleButton: byId("caravan-timber-sale-button"),
@@ -287,6 +296,7 @@
     function isCaravanFleetDay() { return state.level === 3 && state.day === 5; }
     function isCaravanFestivalDay() { return state.level === 3 && state.day === 6; }
     function isCapitalCommissionLevel() { return state.level === 4; }
+    function isCapitalConvoyDay() { return state.level === 4 && state.day === 2; }
     function currentCaravanTender() {
       return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
     }
@@ -456,10 +466,21 @@
     }
     function maxCapitalCommissionGoodBuy(good) {
       if (!isCapitalCommissionLevel()) return 0;
+      const supplyLimit = good.id === "grain" ? capitalBakerGrainDemand : good.quantity;
       return Math.max(0, Math.min(
-        Math.floor(state.cash / good.buyPrice),
+        Math.floor(state.cash / capitalCommissionGoodBuyPrice(good)),
         currentLevel().capacity - state.stock,
-        good.quantity - currentProductStock(good)
+        supplyLimit - currentProductStock(good)
+      ));
+    }
+    function capitalCommissionGoodBuyPrice(good) {
+      return isCapitalConvoyDay() && good.id === "cloth" ? capitalConvoyClothPrice : good.buyPrice;
+    }
+    function maxCapitalGrainSell() {
+      if (!isCapitalConvoyDay()) return 0;
+      return Math.max(0, Math.min(
+        state.capitalGrainBuyerDemandRemaining,
+        currentProductStock(capitalCommissionGoods.find((good) => good.id === "grain"))
       ));
     }
     function maxCaravanTimberSell() {
@@ -620,6 +641,8 @@
         ? `🐪 Tender supplies · market day ${state.day}`
         : caravanFestivalDay
         ? "🎉 Opening night · local markets"
+        : isCapitalConvoyDay()
+        ? "🚚 Merchant convoy · Capital Exchange"
         : isCapitalCommissionLevel() && state.day === 1
         ? "🚢 Capital commission · Docks"
         : isCapitalCommissionLevel()
@@ -731,13 +754,26 @@
         const buyLimit = maxCapitalCommissionGoodBuy(good);
         const held = currentProductStock(good);
         controls.box.hidden = !isCapitalCommissionLevel();
-        controls.heading.textContent = `${good.market} market · ${good.buyPrice} coins per ${singularUnit(good.unit)}`;
-        controls.progress.textContent = `${held} / ${good.quantity} ${good.unit} held`;
+        controls.heading.textContent = `${good.market} market · ${capitalCommissionGoodBuyPrice(good)} coins per ${singularUnit(good.unit)}`;
+        controls.progress.textContent = `${held} held · ${Math.max(0, good.quantity - held)} needed for commission`;
         controls.limit.textContent = `You can buy ${buyLimit}`;
         controls.input.max = String(buyLimit);
         controls.button.textContent = `Buy ${good.displayName}`;
         controls.button.disabled = state.locked || buyLimit < 1;
       });
+      const capitalGrainGood = capitalCommissionGoods.find((good) => good.id === "grain");
+      const capitalGrainSellLimit = maxCapitalGrainSell();
+      el.capitalGrainSaleBox.hidden = !isCapitalConvoyDay();
+      el.capitalGrainSaleStock.textContent = `${currentProductStock(capitalGrainGood)} available · bakers want ${state.capitalGrainBuyerDemandRemaining} more`;
+      el.capitalGrainSaleInput.max = String(capitalGrainSellLimit);
+      el.capitalGrainSaleButton.disabled = state.locked || capitalGrainSellLimit < 1;
+      el.capitalGrainSaleProfit.textContent = capitalGrainSellLimit > 0
+        ? `Profit estimate: ${unitProfitDescription(
+          previewCosts(Math.min(positiveInteger(el.capitalGrainSaleInput) || 1, capitalGrainSellLimit), capitalGrainGood),
+          capitalBakerGrainPrice,
+          capitalGrainGood.unit
+        )}`
+        : "Profit estimate: —";
       const timberGood = caravanTenderGood("timber");
       const timberSaleLimit = maxCaravanTimberSell();
       el.caravanTimberSaleBox.hidden = !caravanStageExpressionDay || !selectedCaravanTender || selectedCaravanTender.id !== "stageCrew";
@@ -863,6 +899,7 @@
         ? "Fair preparations"
         : caravanTenderOfferDay ? "Festival tenders"
         : caravanFestivalDay ? "Opening night"
+        : isCapitalConvoyDay() ? "Merchant convoy · capital bakers"
         : isCapitalCommissionLevel() ? "Capital commission · due Phase 30"
         : mountainFinalPrepDay ? "Tomorrow's final orders"
         : mountainFinalSaleDay ? "Final orders before close"
@@ -1155,12 +1192,13 @@
         showToast(`Choose between 1 and ${limit} ${good.unit} of ${good.displayName}.`);
         return;
       }
-      const total = quantity * good.buyPrice;
+      const unitCost = capitalCommissionGoodBuyPrice(good);
+      const total = quantity * unitCost;
       state.cash -= total;
       state.stock += quantity;
       state.inventoryLots.push({
         quantity,
-        unitCost: good.buyPrice,
+        unitCost,
         item: good.item,
         unit: good.unit
       });
@@ -1168,6 +1206,28 @@
       controls.input.value = "1";
       render();
       showToast(`Bought ${quantityWithUnit(quantity, good.unit)} of ${good.displayName} for ${total} coins.`);
+    }
+
+    function sellCapitalGrain() {
+      const good = capitalCommissionGoods.find((entry) => entry.id === "grain");
+      const quantity = positiveInteger(el.capitalGrainSaleInput);
+      const available = maxCapitalGrainSell();
+      if (quantity < 1 || quantity > available) {
+        showToast(`Only ${available} sacks of grain can be sold to the capital bakers.`);
+        return;
+      }
+      const costs = consumeInventory(quantity, good);
+      const total = quantity * capitalBakerGrainPrice;
+      const profit = total - costs.reduce((sum, cost) => sum + cost, 0);
+      state.cash += total;
+      state.capitalGrainBuyerDemandRemaining -= quantity;
+      addLog(
+        `Sold ${quantityWithUnit(quantity, good.unit)} to capital bakers · profit ${unitProfitDescription(costs, capitalBakerGrainPrice, good.unit)}`,
+        `${formatSignedCoins(total)} coins · ${formatSignedCoins(profit)} profit`
+      );
+      el.capitalGrainSaleInput.value = "1";
+      render();
+      showToast(`Sold ${quantityWithUnit(quantity, good.unit)} to capital bakers for ${total} coins.`);
     }
 
     function sellCaravanTimber() {
@@ -1526,6 +1586,8 @@
       } else if (isCaravanFestivalDay()) {
         state.festivalBuyerDemandRemaining = { pottery: 4, dyedCloth: 3 };
         settleCaravanTender();
+      } else if (isCapitalConvoyDay()) {
+        state.capitalGrainBuyerDemandRemaining = capitalBakerGrainDemand;
       }
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
@@ -1563,6 +1625,7 @@
       state.caravanTenderPayout = 0;
       state.caravanTenderMissing = [];
       state.capitalCommissionStatus = "posted";
+      state.capitalGrainBuyerDemandRemaining = 0;
       state.log = [];
       state.finished = false;
       state.locked = false;
@@ -1583,6 +1646,7 @@
       el.capitalCommissionGoods.forEach((controls) => {
         controls.input.value = "1";
       });
+      el.capitalGrainSaleInput.value = "1";
       render();
     }
 
@@ -1641,6 +1705,14 @@
         if (Number(controls.input.value) > limit) controls.input.value = String(limit);
         render();
       });
+    });
+    el.capitalGrainSaleButton.addEventListener("click", sellCapitalGrain);
+    el.capitalGrainSaleInput.addEventListener("input", () => {
+      const limit = maxCapitalGrainSell();
+      if (Number(el.capitalGrainSaleInput.value) > limit) {
+        el.capitalGrainSaleInput.value = String(limit);
+      }
+      render();
     });
     el.caravanTimberSaleButton.addEventListener("click", sellCaravanTimber);
     el.caravanTimberSaleInput.addEventListener("input", () => {

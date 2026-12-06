@@ -136,6 +136,16 @@
             </div>
             <p class="tender-buy-note" id="capital-grain-limit">You can buy 4</p>
           </div>
+          <div class="trade-box" id="capital-grain-sale-box" hidden>
+            <div class="trade-heading"><strong>Capital bakers pay 15 coins per sack</strong><span id="capital-grain-sale-stock">0 available</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only">Sacks of grain to sell to capital bakers</span><input id="capital-grain-sale-input" type="number" min="1" step="1" value="1" inputmode="numeric"><small>sacks</small></label>
+              <button class="button button-light" id="capital-grain-sale-button" type="button">Sell grain to bakers</button>
+            </div>
+            <div class="sale-insight">
+              <p id="capital-grain-sale-profit">Profit estimate: —</p>
+            </div>
+          </div>
           <div class="trade-box" id="capital-cloth-box" hidden>
             <div class="trade-heading"><strong id="capital-cloth-heading">Capital market · cloth</strong><span id="capital-cloth-progress">0 / 3 pieces held</span></div>
             <div class="trade-controls">
