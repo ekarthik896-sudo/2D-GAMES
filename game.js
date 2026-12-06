@@ -24,7 +24,7 @@
           ["⛵", "Morning catch", "Fishing boats unload cheap fish. The Harbor Inn posts how many crates it needs for tomorrow's supper.", -1, 0, 0],
           ["🍲", "Supper service", "The Harbor Inn pays a premium for up to 4 crates at its posted limit. The sawmill offers boards today for the dock crews' timber purchase tomorrow.", 0, 2, 0],
           ["⚓", "Pier repairs", "Dock crews buy up to 4 boards. A storm bulletin warns that fishing boats will stay ashore tomorrow, while today's fresh catch is still available.", 0, 0, 0],
-          ["⛈️", "Stormbound fleet", "Fishing boats stay ashore today, so no fresh catch reaches the docks.", 0, 0, 0],
+          ["⛈️", "Boats ashore", "The storm keeps fishing boats ashore, reducing fresh supply and raising the price by one coin. Sell your last usable fish or buy up to 4 crates at the higher rate and reserve them for the fleet's return.", 1, 0, 0],
           ["⚓", "Harbor festival", "The café is preparing a feast and pays a premium for tomorrow's order.", 0, 0, 1],
           ["☀️", "Sunny sailing weather", "A cheerful day by the water brings more buyers to the quay.", 0, 1, 1]
         ]
@@ -174,11 +174,12 @@
       };
     }
     function maxBuy() {
-      if (isHarborStormDay()) return 0;
       const p = prices();
+      const supplyLimit = isHarborStormDay() ? currentLevel().order : currentLevel().capacity;
       return Math.max(0, Math.min(
         Math.floor(state.cash / p.buy),
-        currentLevel().capacity - state.stock
+        currentLevel().capacity - state.stock,
+        supplyLimit
       ));
     }
     function maxContract() {
@@ -286,9 +287,7 @@
       el.eventIcon.textContent = event[0];
       el.eventTitle.textContent = event[1];
       el.eventCopy.textContent = event[2];
-      el.buyPrice.innerHTML = harborStormDay
-        ? "— <small>no fresh catch</small>"
-        : `${p.buy} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
+      el.buyPrice.innerHTML = `${p.buy} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
       el.sellPrice.innerHTML = timberDay
         ? "— <small>no fair buyers yet</small>"
         : `${p.sell} <small>coins / ${sellProduct.unit.replace(/s$/, "")}</small>`;
@@ -303,16 +302,16 @@
       el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
         ? "Sawmill sells to you"
-        : harborStormDay ? "Fishing boats stayed ashore"
+        : harborStormDay ? "Limited storm fish supply"
           : state.level === 0 ? "Farmers sell to you"
             : state.level === 1 ? "Fishing boats sell to you" : "Suppliers sell to you";
       el.buyHeading.textContent = harborStormDay
-        ? "No fish unloading today"
+        ? "Buy fish from limited storm stocks"
         : `Buy ${product.item} from ${timberDay || harborSupperDay ? "the sawmill" : state.level === 1 ? "fishing boats" : "suppliers"}`;
-      el.buyButton.textContent = harborStormDay ? "No fresh fish today" : `Buy ${product.item}`;
+      el.buyButton.textContent = `Buy ${product.item}`;
       el.buyInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to buy`;
       el.buyUnit.textContent = product.unit;
-      el.buyAfford.textContent = harborStormDay ? "No fresh catch available" : `You can buy ${maxBuy()}`;
+      el.buyAfford.textContent = `You can buy ${maxBuy()}`;
       el.sellHeading.textContent = timberDay
         ? "Hold boards for the fair"
         : bakingDay ? `Sell ${sellProduct.item} to the bakery`
@@ -381,6 +380,8 @@
         ? `The Harbor Inn pays a premium of ${p.sell} coins per crate for up to ${level.order} crates. Dock crews announce a timber purchase for tomorrow.`
         : pierRepairsDay
         ? `Dock crews pay ${p.sell} coins per board for up to 4 boards. Fishing boats are still unloading today's catch; the storm keeps them ashore tomorrow.`
+        : harborStormDay
+        ? `Fish costs ${p.buy} coins per crate today, with supply capped at ${currentLevel().order} crates. Sell your last usable fish or buy limited stock and reserve it for the fleet's return.`
         : stallRepairDay
         ? `The carpenter pays ${p.sell} coins per board for up to 4 boards. ${level.place} also has a second grain order for tomorrow.`
         : fairPrepDay
