@@ -50,7 +50,7 @@
         intro: "A caravan has reached the oasis with precious spices. Plan your trades around the long crossing and the inn's appetite for tomorrow.",
         events: [
           ["📜", "Festival tenders", "Choose one contract due on Phase 24. The banquet needs 5 sacks of grain and 3 crates of fish; the stage crew needs 4 timber boards and 4 dyed-cloth pieces. Stock up during the remaining market days.", 0, 0, 0],
-          ["🏜️", "A calm crossing", "The caravan brought plenty of spice, easing today's buying price.", -1, 0, 0],
+          ["🧵", "Cloth auction", "Weavers discount dyed cloth, and grain is plentiful. Contract holders can secure their required goods early.", 0, 0, 0],
           ["🫖", "Tea tents are busy", "Travelers flock to the bazaar for spiced tea, raising the sale price.", 0, 1, 0],
           ["🌪️", "A sandstorm on the trail", "Supplies are scarce after the storm, pushing the buying price up.", 1, 0, 0],
           ["🍲", "The oasis feast", "The inn is preparing a feast and will pay more for your delivery.", 0, 0, 1],
@@ -233,12 +233,18 @@
     function isMountainFinalSaleDay() { return state.level === 2 && state.day === 6; }
     function isCaravanTenderOfferDay() { return state.level === 3 && state.day === 1; }
     function isCaravanTenderPrepDay() { return state.level === 3 && state.day >= 1 && state.day <= 5; }
+    function isCaravanClothAuctionDay() { return state.level === 3 && state.day === 2; }
     function isCaravanFestivalDay() { return state.level === 3 && state.day === 6; }
     function currentCaravanTender() {
       return caravanTenders.find((tender) => tender.id === state.caravanTenderId) || null;
     }
     function caravanTenderGood(goodId) {
       return caravanTenderGoods.find((good) => good.id === goodId);
+    }
+    function caravanTenderGoodBuyPrice(good) {
+      if (isCaravanClothAuctionDay() && good.id === "grain") return 3;
+      if (isCaravanClothAuctionDay() && good.id === "cloth") return 8;
+      return good.buyPrice;
     }
     function mountainFareForNextMarket() {
       if (isMountainSmithMarketDay()) return mountainTravelCost;
@@ -377,7 +383,7 @@
       const requirement = tender && tender.goods.find((entry) => entry.goodId === good.id);
       if (!requirement) return 0;
       return Math.max(0, Math.min(
-        Math.floor(state.cash / good.buyPrice),
+        Math.floor(state.cash / caravanTenderGoodBuyPrice(good)),
         currentLevel().capacity - state.stock,
         requirement.quantity - currentProductStock(good)
       ));
@@ -612,7 +618,7 @@
         const requirement = selectedCaravanTender && selectedCaravanTender.goods.find((entry) => entry.goodId === good.id);
         const buyLimit = maxCaravanTenderGoodBuy(good);
         controls.box.hidden = !caravanTenderPrepDay || !requirement;
-        controls.heading.textContent = `Buy ${good.displayName} · ${good.buyPrice} coins each`;
+        controls.heading.textContent = `Buy ${good.displayName} · ${caravanTenderGoodBuyPrice(good)} coins each`;
         controls.progress.textContent = `${currentProductStock(good)} / ${requirement ? requirement.quantity : 0} ${good.unit} held`;
         controls.limit.textContent = `You can buy ${buyLimit}`;
         controls.input.max = String(buyLimit);
@@ -975,12 +981,13 @@
         showToast(`Choose between 1 and ${limit} ${good.unit} of ${good.displayName.toLowerCase()}.`);
         return;
       }
-      const total = quantity * good.buyPrice;
+      const buyPrice = caravanTenderGoodBuyPrice(good);
+      const total = quantity * buyPrice;
       state.cash -= total;
       state.stock += quantity;
       state.inventoryLots.push({
         quantity,
-        unitCost: good.buyPrice,
+        unitCost: buyPrice,
         item: good.item,
         unit: good.unit
       });
