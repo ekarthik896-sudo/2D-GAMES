@@ -55,7 +55,7 @@
             <div class="price"><p class="price-label" id="contract-price-label">Customer order pays</p><p class="price-value" id="contract-price">7 <small>coins / sack</small></p></div>
           </div>
 
-          <div class="trade-box">
+          <div class="trade-box" id="buy-trade-box">
             <div class="trade-heading">            <strong id="buy-heading">Buy grain from suppliers</strong><span id="buy-afford-note">You can afford 10</span></div>
             <div class="trade-controls">
               <label class="qty-field"><span class="sr-only" id="buy-input-label">Sacks to buy</span><input id="buy-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="buy-unit">sacks</small></label>
@@ -82,6 +82,17 @@
               <p id="buyer-demand-note" hidden></p>
             </div>
           </div>
+          <div class="trade-box" id="grain-sell-box" hidden>
+            <div class="trade-heading"><strong id="grain-sell-heading">Sell grain to the grain ship</strong><span id="grain-sell-stock-note">0 available</span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only" id="grain-sell-input-label">Sacks of grain to sell</span><input id="grain-sell-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="grain-sell-unit">sacks</small></label>
+              <button class="button button-light" id="grain-sell-button" type="button">Sell to grain ship</button>
+            </div>
+            <div class="sale-insight">
+              <p id="grain-sale-profit-note">Profit estimate: —</p>
+              <p id="grain-buyer-demand-note" hidden></p>
+            </div>
+          </div>
           <button class="button button-primary button-wide" id="end-day-button" type="button">End day &amp; deliver order <span aria-hidden="true">→</span></button>
         </div>
       </section>
@@ -98,11 +109,6 @@
           <label class="contract-label" for="contract-quantity"><span id="contract-label">Fill the customer order</span><span id="contract-limit">up to 0</span></label>
           <input id="contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
           <p class="contract-note" id="contract-note">Buy grain first, then choose the number of sacks to reserve for tomorrow's order.</p>
-        </div>
-        <div class="contract-input-wrap" id="grain-contract-wrap" hidden>
-          <label class="contract-label" for="grain-contract-quantity"><span id="grain-contract-label">Reserve grain for the ship</span><span id="grain-contract-limit">up to 0</span></label>
-          <input id="grain-contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
-          <p class="contract-note" id="grain-contract-note">Buy grain first, then choose how many sacks to reserve.</p>
         </div>
         <div class="goal-block">
           <div class="goal-head"><strong id="goal-title">Village market goal</strong><span id="goal-cash-label">120 coins</span></div>
