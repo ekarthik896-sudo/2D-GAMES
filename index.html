@@ -63,6 +63,14 @@
             </div>
           </div>
 
+          <div class="trade-box" id="grain-buy-box" hidden>
+            <div class="trade-heading"><strong id="grain-buy-heading">Buy grain for the departing ship</strong><span id="grain-buy-afford-note"></span></div>
+            <div class="trade-controls">
+              <label class="qty-field"><span class="sr-only" id="grain-buy-input-label">Sacks of grain to buy</span><input id="grain-buy-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="grain-buy-unit">sacks</small></label>
+              <button class="button button-primary" id="grain-buy-button" type="button">Buy grain</button>
+            </div>
+          </div>
+
           <div class="trade-box">
             <div class="trade-heading">            <strong id="sell-heading">Sell grain at the bazaar</strong><span id="sell-stock-note">0 available</span></div>
             <div class="trade-controls">
@@ -78,17 +86,23 @@
         </div>
       </section>
 
-      <aside class="panel side-panel" aria-label="Customer order and level goal">
+      <aside class="panel side-panel" aria-label="Customer orders and level goal">
         <div class="order-card">
-          <div class="order-top"><p class="order-kicker" id="order-kicker">Tomorrow's order</p><span class="order-icon" aria-hidden="true">🥖</span></div>
+          <div class="order-top"><p class="order-kicker" id="order-kicker">Tomorrow's order</p><span class="order-icon" id="order-icon" aria-hidden="true">🥖</span></div>
           <h2 id="place-name">Village bakery</h2>
           <p class="order-copy" id="order-copy">The bakery needs grain for its morning bake. Choose how many sacks from your warehouse to promise.</p>
           <div class="order-number"><strong><span id="order-quantity">5</span> <span id="order-unit">sacks</span></strong><span>at <span id="order-rate">6</span> coins per <span id="order-unit-rate">sack</span></span></div>
+          <div class="order-number" id="grain-order-summary" hidden><strong><span id="grain-order-quantity">6</span> <span id="grain-order-unit">sacks</span></strong><span>at <span id="grain-order-rate">7</span> coins per sack</span></div>
         </div>
         <div class="contract-input-wrap" id="contract-input-wrap">
           <label class="contract-label" for="contract-quantity"><span id="contract-label">Fill the customer order</span><span id="contract-limit">up to 0</span></label>
           <input id="contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
           <p class="contract-note" id="contract-note">Buy grain first, then choose the number of sacks to reserve for tomorrow's order.</p>
+        </div>
+        <div class="contract-input-wrap" id="grain-contract-wrap" hidden>
+          <label class="contract-label" for="grain-contract-quantity"><span id="grain-contract-label">Reserve grain for the ship</span><span id="grain-contract-limit">up to 0</span></label>
+          <input id="grain-contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
+          <p class="contract-note" id="grain-contract-note">Buy grain first, then choose how many sacks to reserve.</p>
         </div>
         <div class="goal-block">
           <div class="goal-head"><strong id="goal-title">Village market goal</strong><span id="goal-cash-label">120 coins</span></div>

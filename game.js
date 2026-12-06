@@ -25,7 +25,7 @@
           ["🍲", "Supper service", "The Harbor Inn pays a premium for up to 4 crates at its posted limit. The sawmill offers boards today for the dock crews' timber purchase tomorrow.", 0, 2, 0],
           ["⚓", "Pier repairs", "Dock crews buy up to 4 boards. A storm bulletin warns that fishing boats will stay ashore tomorrow, while today's fresh catch is still available.", 0, 0, 0],
           ["⛈️", "Boats ashore", "The storm keeps fishing boats ashore, reducing fresh supply and raising the price by one coin. Sell your last usable fish or buy up to 4 crates at the higher rate and reserve them for the fleet's return.", 1, 0, 0],
-          ["⚓", "Harbor festival", "The café is preparing a feast and pays a premium for tomorrow's order.", 0, 0, 1],
+          ["🚢", "Fleet returns", "Fish prices drop. A departing fish ship orders 4 crates at 12 coins each, while a grain ship orders 6 sacks at 7 coins each for tomorrow.", -1, 0, 1],
           ["☀️", "Sunny sailing weather", "A cheerful day by the water brings more buyers to the quay.", 0, 1, 1]
         ]
       },
@@ -73,9 +73,12 @@
       }
     ];
 
+    const harborGrainOrder = { item: "grain", unit: "sacks", quantity: 6, price: 7, buyPrice: 4, buyer: "Grain ship" };
+
     const state = {
       level: 0, day: 1, cash: 40, stock: 0, delivered: 0, completedLevels: [],
       pendingDelivery: 0, pendingPrice: 0, pendingPlace: "", buyerDemandRemaining: 6,
+      pendingGrainDelivery: 0, pendingGrainPrice: 0, pendingGrainPlace: "",
       inventoryLots: [], log: [], finished: false, locked: false
     };
 
@@ -92,6 +95,15 @@
       contractPriceLabel: byId("contract-price-label"),
       supplierLabel: byId("supplier-price-label"), buyInput: byId("buy-quantity"),
       sellInput: byId("sell-quantity"), buyButton: byId("buy-button"), sellButton: byId("sell-button"),
+      grainBuyBox: byId("grain-buy-box"), grainBuyInput: byId("grain-buy-quantity"),
+      grainBuyButton: byId("grain-buy-button"), grainBuyAfford: byId("grain-buy-afford-note"),
+      grainBuyInputLabel: byId("grain-buy-input-label"), grainBuyUnit: byId("grain-buy-unit"),
+      grainBuyHeading: byId("grain-buy-heading"), grainContractWrap: byId("grain-contract-wrap"),
+      grainContractInput: byId("grain-contract-quantity"), grainContractLabel: byId("grain-contract-label"),
+      grainContractLimit: byId("grain-contract-limit"), grainContractNote: byId("grain-contract-note"),
+      grainOrderSummary: byId("grain-order-summary"), grainOrderQuantity: byId("grain-order-quantity"),
+      grainOrderUnit: byId("grain-order-unit"), grainOrderRate: byId("grain-order-rate"),
+      orderIcon: byId("order-icon"),
       buyAfford: byId("buy-afford-note"), buyHeading: byId("buy-heading"), buyInputLabel: byId("buy-input-label"),
       buyUnit: byId("buy-unit"), sellHeading: byId("sell-heading"), sellInputLabel: byId("sell-input-label"),
       sellUnit: byId("sell-unit"), sellStock: byId("sell-stock-note"), endDay: byId("end-day-button"),
@@ -121,8 +133,11 @@
     function isHarborSupperDay() { return state.level === 1 && state.day === 2; }
     function isPierRepairsDay() { return state.level === 1 && state.day === 3; }
     function isHarborStormDay() { return state.level === 1 && state.day === 4; }
+    function isHarborFleetOrderDay() { return state.level === 1 && state.day === 5; }
     function currentOrderBuyer() {
-      return isFairPrepDay() || isVillageFairDay() ? "Food vendors" : currentLevel().place;
+      return isFairPrepDay() || isVillageFairDay()
+        ? "Food vendors"
+        : isHarborFleetOrderDay() ? "Fish ship" : currentLevel().place;
     }
     function currentProduct() {
       if (isHarborSupperDay()) {
@@ -181,6 +196,18 @@
         currentLevel().capacity - state.stock,
         supplyLimit
       ));
+    }
+    function maxGrainBuy() {
+      if (!isHarborFleetOrderDay()) return 0;
+      return Math.max(0, Math.min(
+        Math.floor(state.cash / harborGrainOrder.buyPrice),
+        currentLevel().capacity - state.stock
+      ));
+    }
+    function maxGrainContract() {
+      return isHarborFleetOrderDay()
+        ? Math.max(0, Math.min(harborGrainOrder.quantity, currentProductStock(harborGrainOrder)))
+        : 0;
     }
     function maxContract() {
       return isBakingDay() || isTimberDay() || isVillageFairDay() || isHarborSupperDay()
@@ -262,8 +289,11 @@
       const harborSupperDay = isHarborSupperDay();
       const pierRepairsDay = isPierRepairsDay();
       const harborStormDay = isHarborStormDay();
+      const harborFleetOrderDay = isHarborFleetOrderDay();
       const maxCommit = maxContract();
       const contractQty = Math.min(maxCommit, Math.max(0, Number(el.contractInput.value) || 0));
+      const maxGrainCommit = maxGrainContract();
+      const grainContractQty = Math.min(maxGrainCommit, Math.max(0, Number(el.grainContractInput.value) || 0));
       const storedProducts = new Set(state.inventoryLots.map((lot) => lot.item));
 
       el.levelEyebrow.textContent = `Level ${state.level + 1} · ${level.name}`;
@@ -283,6 +313,8 @@
       el.phase.textContent = `PHASE ${state.level * 6 + state.day} OF 30`;
       el.marketSubtitle.textContent = harborSupperDay
         ? `🐟 Fish & timber market · Day ${state.day}`
+        : harborFleetOrderDay
+        ? `🐟 Fish & 🌾 grain market · Day ${state.day}`
         : `${product.emoji} ${product.item[0].toUpperCase()}${product.item.slice(1)} market · Day ${state.day}`;
       el.eventIcon.textContent = event[0];
       el.eventTitle.textContent = event[1];
@@ -299,7 +331,7 @@
         ? "— <small>final sales only</small>"
         : `${p.contract} <small>coins / ${product.unit.replace(/s$/, "")}</small>`;
       el.sellPriceLabel.textContent = bakingDay ? "Bakery buys from you" : timberDay ? "Fair buyers" : stallRepairDay || fairPrepDay ? "Carpenter pays" : villageFairDay ? "Food vendors pay" : harborSupperDay ? "Harbor Inn pays" : pierRepairsDay ? "Dock crews pay" : "Bazaar buys from you";
-      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : "Customer order pays";
+      el.contractPriceLabel.textContent = bakingDay ? "Bakery pays today" : timberDay ? "Carpenter's order" : stallRepairDay ? "Bakery's second order pays" : fairPrepDay ? "Food vendors order pays" : villageFairDay ? "No next order" : harborSupperDay ? "Dock crew purchase" : harborFleetOrderDay ? "Fish ship pays tomorrow" : "Customer order pays";
       el.supplierLabel.textContent = timberDay || harborSupperDay
         ? "Sawmill sells to you"
         : harborStormDay ? "Limited storm fish supply"
@@ -312,6 +344,24 @@
       el.buyInputLabel.textContent = `${product.unit[0].toUpperCase()}${product.unit.slice(1)} to buy`;
       el.buyUnit.textContent = product.unit;
       el.buyAfford.textContent = `You can buy ${maxBuy()}`;
+      el.grainBuyBox.hidden = !harborFleetOrderDay;
+      el.grainBuyHeading.textContent = `Buy grain for ${harborGrainOrder.buyer.toLowerCase()} at ${harborGrainOrder.buyPrice} coins per sack`;
+      el.grainBuyInputLabel.textContent = "Sacks of grain to buy";
+      el.grainBuyUnit.textContent = harborGrainOrder.unit;
+      el.grainBuyAfford.textContent = `You can buy ${maxGrainBuy()}`;
+      el.grainBuyInput.max = String(maxGrainBuy());
+      el.grainBuyButton.disabled = state.locked || maxGrainBuy() < 1;
+      el.grainOrderSummary.hidden = !harborFleetOrderDay;
+      el.grainOrderQuantity.textContent = harborGrainOrder.quantity;
+      el.grainOrderUnit.textContent = harborGrainOrder.unit;
+      el.grainOrderRate.textContent = harborGrainOrder.price;
+      el.grainContractWrap.hidden = !harborFleetOrderDay;
+      el.grainContractLabel.textContent = `Reserve grain for ${harborGrainOrder.buyer.toLowerCase()}`;
+      el.grainContractLimit.textContent = `up to ${maxGrainCommit}`;
+      el.grainContractInput.max = String(maxGrainCommit);
+      el.grainContractNote.textContent = grainContractQty > 0
+        ? `${quantityWithUnit(grainContractQty, harborGrainOrder.unit)} reserved for the grain ship tomorrow.`
+        : `Buy grain, then choose how many sacks to reserve for the grain ship.`;
       el.sellHeading.textContent = timberDay
         ? "Hold boards for the fair"
         : bakingDay ? `Sell ${sellProduct.item} to the bakery`
@@ -345,6 +395,7 @@
       el.buyerDemand.textContent = `${stallRepairDay || fairPrepDay ? "Carpenter" : villageFairDay ? "Food vendor" : harborSupperDay ? "Harbor Inn" : pierRepairsDay ? "Dock crew" : "Bakery"} demand remaining: ${quantityWithUnit(state.buyerDemandRemaining, sellProduct.unit)}`;
       el.orderKicker.textContent = timberDay
         ? "Fair preparations"
+        : harborFleetOrderDay ? "Tomorrow's ship orders"
         : harborSupperDay ? "Today's supper demand"
         : pierRepairsDay ? "Today's pier-repair demand"
         : villageFairDay ? "Today's fair demand"
@@ -359,17 +410,21 @@
         : bakingDay || stallRepairDay || villageFairDay || harborSupperDay || pierRepairsDay ? p.sell : p.contract;
       el.orderUnit.textContent = fairPrepDay ? product.unit : sellProduct.unit;
       el.orderUnitRate.textContent = (fairPrepDay ? product.unit : sellProduct.unit).replace(/s$/, "");
+      el.orderIcon.textContent = harborFleetOrderDay ? "🚢" : "🥖";
       el.placeName.textContent = timberDay
         ? "Upcoming market fair"
         : stallRepairDay ? "Stall repairs"
           : pierRepairsDay ? "Dock crews"
+          : harborFleetOrderDay ? "Departing ships"
           : villageFairDay ? "Food vendors"
           : fairPrepDay ? "Food vendors"
             : level.place;
       el.contractWrap.hidden = bakingDay || timberDay || villageFairDay || harborSupperDay;
       el.contractLabel.textContent = stallRepairDay
         ? "Reserve grain for second delivery"
-        : fairPrepDay ? "Fill tomorrow's grain order" : "Fill the customer order";
+        : fairPrepDay ? "Fill tomorrow's grain order"
+          : harborFleetOrderDay ? "Reserve fish for the fish ship"
+            : "Fill the customer order";
       el.contractInput.max = String(maxCommit);
       el.contractLimit.textContent = `up to ${maxCommit}`;
       el.place.textContent = timberDay
@@ -382,6 +437,8 @@
         ? `Dock crews pay ${p.sell} coins per board for up to 4 boards. Fishing boats are still unloading today's catch; the storm keeps them ashore tomorrow.`
         : harborStormDay
         ? `Fish costs ${p.buy} coins per crate today, with supply capped at ${currentLevel().order} crates. Sell your last usable fish or buy limited stock and reserve it for the fleet's return.`
+        : harborFleetOrderDay
+        ? `The fish ship orders up to ${level.order} crates at ${p.contract} coins each. The grain ship orders ${harborGrainOrder.quantity} sacks at ${harborGrainOrder.price} coins each. Buy and reserve each good separately for tomorrow.`
         : stallRepairDay
         ? `The carpenter pays ${p.sell} coins per board for up to 4 boards. ${level.place} also has a second grain order for tomorrow.`
         : fairPrepDay
@@ -397,6 +454,10 @@
         ? contractQty > 0
           ? `${quantityWithUnit(contractQty, product.unit)} reserved for the food vendors tomorrow.`
           : `Buy grain, then choose how many sacks to reserve for the food vendors tomorrow.`
+        : harborFleetOrderDay
+        ? contractQty > 0
+          ? `${quantityWithUnit(contractQty, product.unit)} reserved for the fish ship tomorrow.`
+          : "Buy fish, then choose how many crates to reserve for the fish ship tomorrow."
         : maxCommit > 0
         ? `${quantityWithUnit(contractQty, product.unit)} reserved for tomorrow. Unreserved ${product.item} can still be sold at the bazaar.`
         : `Buy ${product.item} first, then choose how many ${product.unit} to reserve for tomorrow's order.`;
@@ -489,6 +550,34 @@
       showToast(`Bought ${quantityWithUnit(quantity, product.unit)} for ${total} coins.`);
     }
 
+    function buyGrain() {
+      const quantity = positiveInteger(el.grainBuyInput);
+      const limit = maxGrainBuy();
+      if (quantity < 1 || quantity > limit) {
+        showToast(`Choose between 1 and ${limit} ${harborGrainOrder.unit}.`);
+        return;
+      }
+      const total = quantity * harborGrainOrder.buyPrice;
+      state.cash -= total;
+      state.stock += quantity;
+      state.inventoryLots.push({
+        quantity,
+        unitCost: harborGrainOrder.buyPrice,
+        item: harborGrainOrder.item,
+        unit: harborGrainOrder.unit
+      });
+      addLog(
+        `Bought ${quantityWithUnit(quantity, harborGrainOrder.unit)} of grain`,
+        `−${total} coins`
+      );
+      el.grainBuyInput.value = "1";
+      if (Number(el.grainContractInput.value) === 0) {
+        el.grainContractInput.value = String(maxGrainContract());
+      }
+      render();
+      showToast(`Bought ${quantityWithUnit(quantity, harborGrainOrder.unit)} of grain for ${total} coins.`);
+    }
+
     function sell() {
       const quantity = positiveInteger(el.sellInput);
       const product = currentSellProduct();
@@ -525,7 +614,7 @@
       showToast(`Sold ${quantityWithUnit(quantity, product.unit)} for ${total} coins.`);
     }
 
-    function settleDelivery(quantity, unitPrice, buyerName, product) {
+    function settleDelivery(quantity, unitPrice, buyerName, product, countsTowardDeliveryGoal) {
       if (!quantity) return;
       const level = currentLevel();
       const deliveryProduct = product || currentProduct();
@@ -533,7 +622,7 @@
       const costs = consumeInventory(quantity, deliveryProduct);
       const profit = payout - costs.reduce((sum, cost) => sum + cost, 0);
       state.cash += payout;
-      state.delivered += quantity;
+      if (countsTowardDeliveryGoal !== false) state.delivered += quantity;
       addLog(
         `${buyerName || level.place} received ${quantityWithUnit(quantity, deliveryProduct.unit)} · profit ${unitProfitDescription(costs, unitPrice, deliveryProduct.unit)}`,
         `${formatSignedCoins(payout)} coins · ${formatSignedCoins(profit)} profit`
@@ -615,12 +704,28 @@
       ));
       state.pendingPrice = prices().contract;
       state.pendingPlace = currentOrderBuyer();
+      state.pendingGrainDelivery = isHarborFleetOrderDay()
+        ? Math.max(0, Math.min(
+          harborGrainOrder.quantity,
+          currentProductStock(harborGrainOrder),
+          Math.floor(Number(el.grainContractInput.value) || 0)
+        ))
+        : 0;
+      state.pendingGrainPrice = isHarborFleetOrderDay() ? harborGrainOrder.price : 0;
+      state.pendingGrainPlace = isHarborFleetOrderDay() ? harborGrainOrder.buyer : "";
       if (state.day === 6) {
         finishLevel();
         return;
       }
       state.day += 1;
       settleDelivery(state.pendingDelivery, state.pendingPrice, state.pendingPlace, deliveryProduct);
+      settleDelivery(
+        state.pendingGrainDelivery,
+        state.pendingGrainPrice,
+        state.pendingGrainPlace,
+        harborGrainOrder,
+        false
+      );
       if (isBakingDay()) {
         state.buyerDemandRemaining = Math.max(0, currentLevel().order - state.pendingDelivery);
       } else if (isStallRepairDay()) {
@@ -637,9 +742,14 @@
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
       state.pendingPlace = "";
+      state.pendingGrainDelivery = 0;
+      state.pendingGrainPrice = 0;
+      state.pendingGrainPlace = "";
       el.contractInput.value = "0";
       el.buyInput.value = "1";
       el.sellInput.value = "1";
+      el.grainBuyInput.value = "1";
+      el.grainContractInput.value = "0";
       render();
       showToast(`Day ${state.day - 1} is complete. Tomorrow's market is open!`);
     }
@@ -654,6 +764,9 @@
       state.pendingDelivery = 0;
       state.pendingPrice = 0;
       state.pendingPlace = "";
+      state.pendingGrainDelivery = 0;
+      state.pendingGrainPrice = 0;
+      state.pendingGrainPlace = "";
       state.buyerDemandRemaining = currentLevel().order;
       state.log = [];
       state.finished = false;
@@ -661,6 +774,8 @@
       el.buyInput.value = "1";
       el.sellInput.value = "1";
       el.contractInput.value = "0";
+      el.grainBuyInput.value = "1";
+      el.grainContractInput.value = "0";
       render();
     }
 
@@ -678,6 +793,7 @@
     }
 
     el.buyButton.addEventListener("click", buy);
+    el.grainBuyButton.addEventListener("click", buyGrain);
     el.sellButton.addEventListener("click", sell);
     el.endDay.addEventListener("click", endDay);
     el.retry.addEventListener("click", () => {
@@ -694,6 +810,17 @@
     el.buyInput.addEventListener("input", () => {
       const limit = maxBuy();
       if (Number(el.buyInput.value) > limit) el.buyInput.value = String(limit);
+    });
+    el.grainBuyInput.addEventListener("input", () => {
+      const limit = maxGrainBuy();
+      if (Number(el.grainBuyInput.value) > limit) el.grainBuyInput.value = String(limit);
+    });
+    el.grainContractInput.addEventListener("input", () => {
+      const max = maxGrainContract();
+      const quantity = Math.floor(Number(el.grainContractInput.value) || 0);
+      if (quantity > max) el.grainContractInput.value = String(max);
+      if (quantity < 0) el.grainContractInput.value = "0";
+      render();
     });
     el.sellInput.addEventListener("input", () => {
       const available = maxSell();
