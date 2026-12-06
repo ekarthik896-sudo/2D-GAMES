@@ -100,6 +100,9 @@
     .trade-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .trade-heading strong { font-size: 13px; }
     .trade-heading span { color: var(--muted); font-size: 11px; }
+    .sale-insight { display: grid; gap: 4px; margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .sale-insight p { margin: 0; }
+    .sale-insight p:first-child { color: var(--green-dark); font-weight: 750; }
     .trade-controls { display: flex; gap: 9px; }
     input[type="number"] {
       width: 100%;

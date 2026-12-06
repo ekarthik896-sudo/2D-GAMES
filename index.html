@@ -51,8 +51,8 @@
           </div>
           <div class="price-row" aria-label="Current prices">
             <div class="price"><p class="price-label" id="supplier-price-label">Farmers sell to you</p><p class="price-value" id="buy-price">4 <small>coins / sack</small></p></div>
-            <div class="price"><p class="price-label">Bazaar buys from you</p><p class="price-value" id="sell-price">5 <small>coins / sack</small></p></div>
-            <div class="price"><p class="price-label">Customer order pays</p><p class="price-value" id="contract-price">6 <small>coins / sack</small></p></div>
+            <div class="price"><p class="price-label" id="sell-price-label">Bazaar buys from you</p><p class="price-value" id="sell-price">5 <small>coins / sack</small></p></div>
+            <div class="price"><p class="price-label" id="contract-price-label">Customer order pays</p><p class="price-value" id="contract-price">7 <small>coins / sack</small></p></div>
           </div>
 
           <div class="trade-box">
@@ -69,6 +69,10 @@
               <label class="qty-field"><span class="sr-only" id="sell-input-label">Sacks to sell</span><input id="sell-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><small id="sell-unit">sacks</small></label>
               <button class="button button-light" id="sell-button" type="button">Sell grain</button>
             </div>
+            <div class="sale-insight" id="sale-insight">
+              <p id="sale-profit-note">Profit per sack: —</p>
+              <p id="buyer-demand-note" hidden></p>
+            </div>
           </div>
           <button class="button button-primary button-wide" id="end-day-button" type="button">End day &amp; deliver order <span aria-hidden="true">→</span></button>
         </div>
@@ -76,12 +80,12 @@
 
       <aside class="panel side-panel" aria-label="Customer order and level goal">
         <div class="order-card">
-          <div class="order-top"><p class="order-kicker">Tomorrow's order</p><span class="order-icon" aria-hidden="true">🥖</span></div>
+          <div class="order-top"><p class="order-kicker" id="order-kicker">Tomorrow's order</p><span class="order-icon" aria-hidden="true">🥖</span></div>
           <h2 id="place-name">Village bakery</h2>
           <p class="order-copy" id="order-copy">The bakery needs grain for its morning bake. Choose how many sacks from your warehouse to promise.</p>
           <div class="order-number"><strong><span id="order-quantity">5</span> <span id="order-unit">sacks</span></strong><span>at <span id="order-rate">6</span> coins per <span id="order-unit-rate">sack</span></span></div>
         </div>
-        <div class="contract-input-wrap">
+        <div class="contract-input-wrap" id="contract-input-wrap">
           <label class="contract-label" for="contract-quantity"><span>Fill the customer order</span><span id="contract-limit">up to 0</span></label>
           <input id="contract-quantity" type="number" min="0" step="1" value="0" inputmode="numeric">
           <p class="contract-note" id="contract-note">Buy grain first, then choose the number of sacks to reserve for tomorrow's order.</p>
